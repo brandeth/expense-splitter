@@ -36,7 +36,7 @@ Expense Splitter helps roommates, travel companions and friend groups log who pa
 | Database | Supabase (Postgres with Row Level Security) |
 | Authentication | Supabase Auth (email and password; anonymous sign-ins for the guest demo) |
 | Testing | Vitest |
-| Currency API | _TBD_ |
+| Currency API | [Frankfurter v2](https://frankfurter.dev/) (European Central Bank rates, no key) |
 | Hosting | _TBD_ |
 
 ---
@@ -55,7 +55,21 @@ _To be documented._
 
 <!-- Information hierarchy, summary vs. detail, behavior across breakpoints. -->
 
-_To be documented._
+The layout borrows the *arrangement* of a reference dashboard I liked (four figure cards across the top, a wide main column, a narrow side column), not its theme, photos or extra pages. The same frame is used twice:
+
+- **Overview (`/groups`)**, across all groups. Figure cards for net balance, what you owe, what you're owed and your own spending. The main column has your groups as cards, settle-up nudges that involve you, and recent expenses. The side column has spending by category and recent payments.
+- **Group dashboard**, the same frame scoped to one group. Figure cards for your balance, what you paid, your share and the group total. The main column has settle-up and the full activity list. The side column has every member's balance and the category breakdown.
+
+Decisions inside that frame:
+
+- **Your position comes first.** The first figure is always where *you* stand, because that's the question people open the app with. Totals and history come after.
+- **Mixed currencies are never added together.** Overview figures are shown per currency ("+$1,250.00" and "+€40.00" on separate lines), because converting across groups would need a rate nobody agreed to. Within a group, everything is in the group's currency using each expense's stored rate.
+- **All-time, not "this month".** The sample data is from 2024, so a monthly view would be empty. Totals cover the group's whole history.
+- **Activity rows expand in place** (native `<details>`, so they work with the keyboard and without JavaScript). The row shows what, who paid, when and the original amount. The expanded panel adds the converted amount and rate, the split per person (with percentages or shares), recurrence and notes. Payments between members get their own icon and a "Settlement" badge, so they read differently from expenses.
+- **Settle-up nudges, not just numbers.** Suggestions are phrased as sentences ("Jordan Park owes you"), yours first. Debts under one unit (under $1, or ¥100) are left out of the Overview and marked "Small amount, no rush" in the group, following the patterns guide. Recording a payment arrives with the settlement flow.
+- **"Settled" is derived, never stored.** A group whose balances are all zero shows "All settled up!" and a "Settled" label in the sidebar. There's no archive switch to forget about.
+- **Category breakdown is a ranked list with thin bars**, not a chart: every figure is in text, and the bars are decorative. A richer chart is left for the data-visualization differentiator if it's chosen.
+- **Breakpoints.** The side column joins the main column below `xl`. The figure cards go 4 across on wide screens, 2×2 on phones from 400px, and 1 column below that, so long amounts are never squeezed. On narrow screens settle-up amounts sit under their sentence, and expense names wrap instead of truncating.
 
 ### Settlement flow design
 
@@ -76,6 +90,17 @@ _To be documented._
 - **Guest demo:** "Try as Guest" signs the visitor in anonymously and copies the five sample groups into the database for them, with the guest playing the first member of each group (Alex in Trip to Japan). Guests use exactly the same code and security rules as accounts, so everything they try is the real thing. Guest data is deleted after 24 hours. The button is a form, not a link, so link prefetching and crawlers never create guests. `/guest` does the same for the shareable demo link.
 - **Data integrity in the database:** money is stored as whole cents (or yen), and the database itself refuses an expense whose splits don't add up to its amount, or a payment between members of different groups. Row Level Security means every query only ever sees the signed-in person's groups.
 - **Balances never rely on color alone:** every balance shows a +/- sign, and optionally a direction arrow, alongside the owe/owed color.
+- **Sidebar balances stay neutral:** in light mode the owe/owed colors measure about 4.5:1 on the sidebar background and 4.4:1 on the selected item, just under AA for small text. So the sidebar shows your balance per group in the secondary text color with its sign, and screen readers hear "you're owed $216.46".
+- **Group settings live on their own page,** behind a Settings button on the group, so the dashboard stays focused on money. On wide screens the details form sits beside a rail with a group summary (members, total spent, your balance, currency, created date), quick actions and the danger zone, and members get a full-width table with each person's balance and why they can or can't leave yet. Narrow screens stack the same panels in reading order, with the danger zone last and members as a list. Adding a member opens a short dialog; "Settle up" goes to the dashboard's suggested payments until the settlement flow lands. Section icons use the accent tint rather than the gradient in the reference image, to stay within the single-accent brand.
+- **A group's currency locks once it has expenses or payments.** Every stored exchange rate points at the group currency, so changing it later would silently change history. The database enforces the lock; the form shows why the field is disabled.
+- **Members leave, they aren't deleted.** A member can be removed only when their balance is zero. They disappear from the group and from new splits, but past expenses still show their name, so history and balances never change. You can't remove yourself.
+- **Deleting a group** is for its creator, only when every balance is zero, behind a confirmation dialog. It removes the group's expenses and payments too.
+- **Sessions that outlive their account end politely.** A guest deleted by the 24-hour cleanup (or any account removed while signed in) can still hold a valid-looking session for a while. Before any change is saved the app confirms the account still exists, and if not, signs the visitor out with a short explanation instead of showing an error. "Try as Guest" from such a session starts a fresh demo.
+- **Exchange rates come from Frankfurter** (European Central Bank reference rates, no API key). The server fetches every supported currency against the dollar in one request, caches it for about an hour, and works out any other pair from that table, rounded to 6 significant digits. The browser never talks to the provider.
+- **Rates never block entry.** If a refresh fails, the app keeps using the last rates it fetched and says "Rates may be outdated" with when they were last updated. If it has none at all, the rate field asks for the rate you used instead, and you can still save.
+- **You can set your own rate,** for example what your card actually charged. The expense keeps that rate and remembers it was set by hand. ECB rates are published once per working day, so the field shows which day the live rate is from.
+- **Converted amounts sit under the original.** A yen expense in a dollar group shows ¥8,340 with $55.88 beneath it, and the expanded row shows the rate used ("1 JPY = 0.0067 USD"). Currency codes are abbreviations with the full name for screen readers and on hover, and screen readers hear amounts as words ("8,340 Japanese yen, which is 55.88 US dollars").
+- **New groups** start with you as the first member. Other people need only a name; an email is optional, because name-only members take part in splits like anyone else.
 
 ---
 
@@ -87,6 +112,8 @@ _To be documented._
 |---------|-------|-------------------|
 | 1 | Setup and design system | Scaffolded Next.js, reviewed the challenge brief, wrote the project docs, agent context and roadmap; chose full-stack with Supabase; set up Vitest and env template; built the design system, theming and app shell; built and tested the money engine (splits, rounding, balances, settle-up suggestions) |
 | 2 | Data layer and accounts | Designed the Postgres schema with Row Level Security and database tests; added sign-up, sign-in, sign-out and password reset; protected routes; built the guest demo on anonymous sign-ins; moved the app from the bundled sample data to the database |
+| 3 | Groups and dashboards | Designed the Overview and group dashboards from a reference layout; built read models for totals, settle-up nudges, category breakdown and activity; added creating groups, editing details, adding and removing members and deleting groups, with a currency lock and soft member removal in the database |
+| 4 | Currency integration | Chose Frankfurter for exchange rates; added server-side fetching with hourly caching and an outdated/unavailable fallback; built the exchange rate field with a manual override; showed converted amounts and rates on the dashboard; made amounts and currency codes read naturally to screen readers |
 
 <!-- Initial approach vs. final, decisions reconsidered, and surprises go here as the build progresses. -->
 
@@ -120,6 +147,7 @@ _To be completed before submission._
 
 - Guests can't yet turn their demo into an account and keep its data; signing up starts a fresh account (planned for Phase 9).
 - Guest sign-ins are rate-limited by Supabase but not yet protected by a CAPTCHA (planned before launch).
+- The last good exchange-rate table is kept in the server's memory. On a fresh serverless instance during a provider outage there may be none, so the rate field asks for the rate by hand instead of showing an outdated one.
 
 ---
 
@@ -159,8 +187,7 @@ Copy `.env.example` to `.env.local` and fill in the values. Never commit `.env.l
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key. Safe in the browser, because Row Level Security protects the data |
 | `SUPABASE_SECRET_KEY` | Supabase secret key for seeding and admin tasks. Server-side only |
 | `NEXT_PUBLIC_SITE_URL` | App base URL for auth redirects: `http://localhost:3000` in development, the live URL in production |
-| `CURRENCY_API_KEY` | Currency conversion API key. Server-side only, never `NEXT_PUBLIC_*` |
-| `CURRENCY_API_BASE_URL` | Currency API base URL |
+| `CURRENCY_API_BASE_URL` | Optional. Exchange-rate API base URL, defaults to `https://api.frankfurter.dev/v2`. Frankfurter needs no key. |
 
 ---
 
@@ -169,9 +196,9 @@ Copy `.env.example` to `.env.local` and fill in the values. Never commit `.env.l
 ```
 expense-splitter/
 ├── app/                  # Next.js App Router (routes, global styles, tokens)
-├── components/           # UI primitives, app shell, auth forms, theme toggle
+├── components/           # UI primitives, app shell, dashboards, group forms, auth forms, theme toggle
 ├── data/                 # Sample groups for the guest experience
-├── lib/                  # Money engine, domain types, data access (lib/data), Supabase clients, auth actions
+├── lib/                  # Money engine, domain and dashboard logic, data access (lib/data), Supabase clients, auth actions
 ├── supabase/             # Local stack config, migrations, seed and database tests
 ├── proxy.ts              # Session refresh and route protection
 ├── design-reference/     # Challenge brief: spec, brand kit, tokens, sample data (local reference, not shipped)

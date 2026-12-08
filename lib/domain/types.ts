@@ -21,6 +21,8 @@ export interface Member {
   avatarColor: string;
   /** The account linked to this member, if any. Used to tell who "you" are. */
   userId?: string;
+  /** Set when the member was removed from the group (only possible at a zero balance). Kept for history. */
+  removedAt?: string;
 }
 
 export interface Split {
@@ -78,6 +80,8 @@ export interface Group {
   currency: CurrencyCode;
   /** ISO 8601. */
   createdAt: string;
+  /** Account that created the group; only they can delete it. */
+  createdBy?: string;
   members: Member[];
   expenses: Expense[];
   settlements: Settlement[];

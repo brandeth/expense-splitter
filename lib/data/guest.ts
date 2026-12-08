@@ -1,6 +1,7 @@
 import "server-only";
 import { getSampleGroups } from "@/lib/sample-data";
 import { createClient } from "@/lib/supabase/server";
+import { isDeadSession } from "./auth";
 import { importGroups } from "./groups";
 
 /**
@@ -12,7 +13,12 @@ import { importGroups } from "./groups";
 export async function startGuestSession(): Promise<void> {
   const supabase = await createClient();
   const { data: existing } = await supabase.auth.getClaims();
-  if (existing?.claims) return;
+  if (existing?.claims) {
+    // A guest deleted by the 24-hour cleanup can still hold a validly signed
+    // token. Drop that dead session and start a fresh demo instead of resuming nothing.
+    if (!(await isDeadSession(supabase))) return;
+    await supabase.auth.signOut({ scope: "local" });
+  }
 
   const { data, error } = await supabase.auth.signInAnonymously();
   if (error || !data.user) {

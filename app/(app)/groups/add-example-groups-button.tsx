@@ -7,7 +7,7 @@ import { addExampleGroups } from "./actions";
 
 export function AddExampleGroupsButton() {
   return (
-    <form action={addExampleGroups} className="mt-6">
+    <form action={addExampleGroups}>
       <Submit />
     </form>
   );

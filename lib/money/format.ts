@@ -10,11 +10,15 @@ export const DISPLAY_LOCALE = "en-US";
 
 const formatters = new Map<string, Intl.NumberFormat>();
 
-function formatter(currency: string, signDisplay: Intl.NumberFormatOptions["signDisplay"]) {
-  const key = `${currency}:${signDisplay}`;
+function formatter(
+  currency: string,
+  signDisplay: Intl.NumberFormatOptions["signDisplay"],
+  currencyDisplay: Intl.NumberFormatOptions["currencyDisplay"] = "symbol",
+) {
+  const key = `${currency}:${signDisplay}:${currencyDisplay}`;
   let cached = formatters.get(key);
   if (!cached) {
-    cached = new Intl.NumberFormat(DISPLAY_LOCALE, { style: "currency", currency, signDisplay });
+    cached = new Intl.NumberFormat(DISPLAY_LOCALE, { style: "currency", currency, signDisplay, currencyDisplay });
     formatters.set(key, cached);
   }
   return cached;
@@ -31,4 +35,17 @@ export function formatMoney(
   { signDisplay = "auto" }: { signDisplay?: Intl.NumberFormatOptions["signDisplay"] } = {},
 ): string {
   return formatter(currency, signDisplay).format(toMajor(minor, currency));
+}
+
+/**
+ * The same amount with the currency spelled out, for screen readers:
+ * "42,600 Japanese yen", "+216.46 US dollars". A symbol alone is ambiguous
+ * (¥ is yen or yuan) and some readers skip it.
+ */
+export function formatMoneySpoken(
+  minor: number,
+  currency: string,
+  { signDisplay = "auto" }: { signDisplay?: Intl.NumberFormatOptions["signDisplay"] } = {},
+): string {
+  return formatter(currency, signDisplay, "name").format(toMajor(minor, currency));
 }

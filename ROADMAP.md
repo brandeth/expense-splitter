@@ -33,7 +33,7 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 
 - [x] Choose the path: full-stack (`spec/technical-requirements.md`)
 - [x] Choose the database and auth provider: Supabase
-- [ ] Choose the currency API and get a free key
+- [x] Choose the currency API: Frankfurter v2 (no key needed)
 - [ ] Choose 1-2 differentiators (`spec/differentiators.md`). This can wait until Phase 12, but knowing early helps the data model.
 - [x] Choose the rounding rule for leftover cents: largest remainder, ties in member order
 - [x] Add a root `.env.example` and a `!.env.example` exception in `.gitignore`
@@ -104,14 +104,14 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 **Goal:** browse groups and see where each one stands. Design challenge #2.
 **Spec:** `spec/design-challenges.md` #2, `spec/core-requirements.md` (1, 5), `guidance/patterns.md`, `preview.jpg`
 
-- [ ] **Design check-in first:** agree on the dashboard's information hierarchy and how it changes across breakpoints
-- [ ] Sidebar group list, with your net balance per group
-- [ ] Group dashboard: your balance card, group summary, member balances, recent activity, settle-up nudges
-- [ ] Expense list (newest first) with an expandable detail view (payer, split breakdown, original and converted amounts)
-- [ ] Group CRUD: create, edit (name, description, currency), delete only when all debts are settled, with confirmation
-- [ ] Members: add by name (email optional), remove only when their balance is zero
-- [ ] Empty states, and a welcoming new-group state
-- [ ] Skeleton loading that matches the final layout
+- [x] **Design check-in first:** agree on the dashboard's information hierarchy and how it changes across breakpoints
+- [x] Sidebar group list, with your net balance per group
+- [x] Group dashboard: your balance card, group summary, member balances, recent activity, settle-up nudges
+- [x] Expense list (newest first) with an expandable detail view (payer, split breakdown, original and converted amounts)
+- [x] Group CRUD: create, edit (name, description, currency), delete only when all debts are settled, with confirmation
+- [x] Members: add by name (email optional), remove only when their balance is zero
+- [x] Empty states, and a welcoming new-group state
+- [x] Skeleton loading that matches the final layout
 
 **Done when:** all 5 sample groups display correctly, the 5-member Camping Weekend layout holds up, and the design decisions are written in the README.
 
@@ -120,13 +120,13 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 **Goal:** live exchange rates that are cached, stored, and fail gracefully.
 **Spec:** `spec/technical-requirements.md` (currency conversion API), `spec/core-requirements.md` (7)
 
-- [ ] Server-side rate fetching. The API key never reaches the client.
-- [ ] Rate caching (hourly to daily) using the framework's caching APIs (read the bundled Cache Components docs first)
-- [ ] Fallback to the last cached rate with a "rates may be outdated" notice, without blocking entry
-- [ ] Store the rate on each expense and settlement, and support a manual override
-- [ ] Show original and converted amounts, with currency codes explained (`<abbr>` or an `aria-label`)
+- [x] Server-side rate fetching. The browser never calls the provider directly.
+- [x] Rate caching (hourly to daily) using the framework's caching APIs (read the bundled Cache Components docs first)
+- [x] Fallback to the last cached rate with a "rates may be outdated" notice, without blocking entry
+- [ ] Store the rate on each expense and settlement, and support a manual override. The columns, the override flag and `ExchangeRateField` are ready; saving lands with the expense form (Phase 6) and settle-up (Phase 7).
+- [x] Show original and converted amounts, with currency codes explained (`<abbr>` or an `aria-label`)
 
-**Done when:** a JPY expense in a USD group converts with a live rate, the rate stays fixed after save, and turning off the API still lets you add expenses.
+**Done when:** a JPY expense in a USD group converts with a live rate, the rate stays fixed after save, and turning off the API still lets you add expenses. (Checked end to end once Phase 6 can save expenses; the outage path is covered by `lib/data/rates.test.ts` and the `/dev/ui` gallery.)
 
 ## Phase 6: Expense entry
 

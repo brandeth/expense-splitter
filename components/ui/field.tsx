@@ -115,3 +115,25 @@ export function SelectField({
     </FieldShell>
   );
 }
+
+export type TextAreaFieldProps = FieldProps & Omit<React.ComponentProps<"textarea">, "className">;
+
+/** Labelled multi-line input, for notes and descriptions. */
+export function TextAreaField({ label, hint, error, className, id: idProp, required, rows = 3, ...props }: TextAreaFieldProps) {
+  const generated = useId();
+  const id = idProp ?? generated;
+  return (
+    <FieldShell id={id} label={label} hint={hint} error={error} required={required} className={className}>
+      <textarea
+        id={id}
+        rows={rows}
+        required={required}
+        aria-required={required || undefined}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(id, hint, error)}
+        className={cn(control, "h-auto resize-y py-2 pointer-coarse:h-auto")}
+        {...props}
+      />
+    </FieldShell>
+  );
+}
