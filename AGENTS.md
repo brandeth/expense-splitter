@@ -1,3 +1,123 @@
+# AGENTS.md — Expense Splitter
+
+Expense Splitter is a [Frontend Mentor](https://www.frontendmentor.io) **Product Challenge**: a group expense-splitting app (groups, flexible splits, multi-currency, balances and settlements) built from a written spec, with no Figma file. It is a multi-session build. Act as a collaborative builder, not a mentor.
+
+**Status:** fresh `create-next-app` scaffold. No product code yet. `app/` still holds the template page, Geist fonts and default colors. The phased build plan is in [`ROADMAP.md`](ROADMAP.md). Next up is Phase 0.
+
+## Reference material: `design-reference/`
+
+The challenge brief lives in `design-reference/`. Read the relevant file before working on a feature. Don't paraphrase it from memory.
+
+| File | Contents |
+|------|----------|
+| `design-reference/spec/product-definition.md` | What, who, why; value prop "Split expenses. Settle up. Stay friends." |
+| `design-reference/spec/core-requirements.md` | 11 Core + 4 Stretch features with acceptance criteria; light/dark, guest mode, persistence |
+| `design-reference/spec/design-challenges.md` | 3 design-it-yourself features: expense entry, group dashboard, settlement flow |
+| `design-reference/spec/technical-requirements.md` | Database, auth, currency API, balance math, deployment, performance targets, frontend-only path |
+| `design-reference/spec/differentiators.md` | 4 optional enhancements (pick 1-2) |
+| `design-reference/guidance/brand-kit.md` | **Design source of truth**: colors, type, spacing, radii, shadows, icons, layout |
+| `design-reference/guidance/patterns.md` | UI/UX do's and don'ts |
+| `design-reference/guidance/accessibility.md` | WCAG 2.1 AA checklist, plus currency and balance announcements |
+| `design-reference/starter/tokens.css` | CSS custom properties, light + dark palettes |
+| `design-reference/starter/tailwind.css` | Tailwind v4 `@theme` mapping of the tokens |
+| `design-reference/data/sample-groups.json` | Guest seed data: 5 groups, 43 expenses, 6 settlements |
+| `design-reference/data/README.md` | Data shape (TypeScript types) and the edge cases the data exercises |
+| `design-reference/preview.jpg` | Dark-mode group dashboard concept. A reference, not a pixel spec |
+| `design-reference/README-template.md` | Template for the final solution README |
+| `design-reference/.env.example` | Env var template (currency API, database, auth) |
+
+## Open decisions: ask before choosing
+
+These are not made yet. Don't pick one silently. Ask, then record the answer here and in `README.md`.
+
+- **Path:** full-stack (recommended: real database, auth, guest mode) or frontend-only (localStorage, single user, one landing CTA)
+- **Database and auth provider** (Supabase, Neon, Clerk, Auth.js, ...)
+- **Currency API** (ExchangeRate-API, Open Exchange Rates, Fixer, FreeCurrencyAPI)
+- **Differentiators** (1-2 of: data viz, debt simplification, smart suggestions, receipt scanning)
+- **Rounding rule** for leftover cents (for example, the remainder goes to the payer). It must be deterministic and documented.
+
+## Collaboration
+
+- **Specified features**: implement to the acceptance criteria in `spec/core-requirements.md`.
+- **Design-it-yourself features** (expense entry UX, group dashboard, settlement flow): ask clarifying questions before building. The design decisions belong to the developer.
+- **Brand kit**: follow `guidance/brand-kit.md`. Don't invent new colors or fonts.
+- Record significant product, design and technical decisions in `README.md` as they happen. It follows the `README-template.md` structure.
+- Write accessible, semantic, responsive-first code with clean component boundaries.
+
+## Workflow
+
+The build follows the phases in [`ROADMAP.md`](ROADMAP.md). Work one phase or task at a time, and tick off its checkboxes in `ROADMAP.md` as tasks land.
+
+### Git handoff copy (required)
+
+After every implementation, fix or integration, end the response with copy-ready git text, so the developer can create the branch and commit themselves:
+
+- **Branch title**: kebab-case with a type prefix, for example `feat/phase-2-domain-engine`, `fix/jpy-split-rounding`, `chore/setup-vitest`.
+- **Commit title**: Conventional Commits style, imperative and at most 72 characters, for example `feat(splits): add shares split calculator`.
+- **Commit description**: a summary of what changed and why, written as **a single line with no line breaks**. Separate points with semicolons, not bullets or new lines.
+
+Put each of the three in its own fenced `text` code block, one line each, so each copies cleanly in one click. Example:
+
+````md
+**Branch title**
+```text
+feat/phase-2-domain-engine
+```
+**Commit title**
+```text
+feat(domain): add split, balance and settlement engine
+```
+**Commit description**
+```text
+Adds integer minor-unit money helpers with per-currency decimals; implements equal, exact, percentage and shares splits with deterministic remainder distribution; computes group balances and pairwise settlement suggestions; covers sample-data edge cases with Vitest.
+```
+````
+
+### Suggest what's next (required)
+
+After a phase or task is implemented, finish by suggesting the next phase or task from `ROADMAP.md`. Name it, say in a sentence or two why it comes next, and list any decisions or inputs it needs from the developer. Don't start it without a go-ahead.
+
+## Domain rules: money math
+
+These rules come from the spec and the sample data. Getting them wrong produces wrong balances.
+
+- **Currency decimals vary:** JPY has 0 decimal places, USD and EUR have 2. Do the math in integer minor units per currency, not in floating-point dollars.
+- **Splits must sum exactly to the expense total.** Distribute the remainder cents with one deterministic rule. Examples: $24.50 / 4 = 6.13, 6.13, 6.12, 6.12. ¥4,850 / 4 = 1,213, 1,213, 1,212, 1,212.
+- **Split types:** `equal` (members can be excluded), `exact` (must sum to the total), `percentage` (must sum to 100%), `shares` (relative weights). A $0 split for one member is valid.
+- **Exchange rates are stored per expense and per settlement** (`exchangeRate` to the group's default currency, captured at entry time). Balances use the stored rate, never a re-fetched one. A user override replaces the stored rate (optionally flag it as user-set).
+- **Balances:** payer is credited the full amount, each split member is debited their share, all converted to the group currency. The sum of all balances in a group is always 0. Treat a residual of 0.01 or less as zero.
+- **There is no per-expense "settled" flag.** Settlement state comes only from balances plus recorded settlements. Partial settlements are allowed. Settling a debt that doesn't exist is not.
+- **Name-only members** (no email or account, for example Dev Okafor in Camping Weekend) take part in splits and balances like anyone else.
+- **Currencies:** support at least USD, EUR, GBP, JPY, CAD, AUD, CHF, CNY, INR, MXN. Format with `Intl.NumberFormat` ($1,234.56, ¥123,456). Never truncate an amount or round it for display.
+- **Categories:** Food & Drink, Transport, Accommodation, Housing, Entertainment, Shopping, Utilities, Groceries, Other, plus custom categories.
+- **Exchange-rate API:** cache rates (hourly to daily). On failure, fall back to the last cached rate with a "rates may be outdated" notice, and never block expense entry. Keep the API key server-side: never put it in a `NEXT_PUBLIC_*` variable.
+
+## Design system essentials
+
+- **Mood:** cool, precise, trustworthy (Linear crossed with Mercury or Ramp). Dark mode is the primary showcase, and both themes are Core.
+- **Fonts:** Manrope (UI, weights 400-800) and IBM Plex Mono (every monetary figure, dates, tags). Amounts always use mono with `tabular-nums`. Load the fonts with `next/font` and point `--font-sans` / `--font-mono` at the generated variables, because `tokens.css` refers to the literal family names. Remove Geist.
+- **Color:** a single electric-blue accent. `--color-owe` (rose) and `--color-owed` (mint) are for balance direction only, and must always be paired with a sign, icon or text label. Member `avatarColor` is the one place where color pops.
+- **Theme:** light by default, dark from `prefers-color-scheme` or `data-theme="dark"` on `<html>`. A manual choice wins. Set `data-theme` from an inline `<head>` script to avoid a flash of the wrong theme.
+- **Structure:** hairline borders over shadows. Shadows only on floating surfaces (dropdowns, modals, the settle-up dialog). Tight radii (0.25-0.875rem).
+- **Icons:** Lucide, stroke 1.5-1.8px.
+- **Layout tokens:** sidebar 16rem, content max 42rem, detail pane 22rem, page max 80rem.
+- **Accessibility:** WCAG AA in both themes, visible `:focus-visible`, focus trapped in dialogs, `aria-live` for balance updates and settlement confirmations, natural-language `aria-label`s for amounts, 44px touch targets, `prefers-reduced-motion`.
+
+## Guest experience
+
+Guests click "Try as Guest" and land on a dashboard seeded from `sample-groups.json`. The data is session-scoped, every feature is explorable, and sign-up prompts are gentle with no gating. The submitted live URL points at the guest route (for example `/guest`). The 5 groups are Trip to Japan (mixed USD/JPY/EUR), Apartment 4B (recurring, unequal rent), Office Lunch Crew, Sarah's Birthday Present (nearly settled) and Camping Weekend (5 members, name-only member).
+
+## Stack as it stands
+
+- Next.js 16.5.1 (App Router) with React 19.3 and TypeScript. `next.config.ts` enables `cacheComponents`, `partialPrefetching` and `experimental.agentFeedback`. Read the bundled docs before using caching or prefetching APIs (see below).
+- Tailwind CSS 4.3 is loaded through the `@tailwindcss/turbopack` loader rule in `next.config.ts`, not PostCSS.
+- Scripts: `npm run dev`, `npm run build`, `npm run start`, `npm run lint`. No test runner yet.
+
+## Repo hygiene
+
+- `design-reference/` is development reference and is gitignored (`/design-reference/` in the root `.gitignore`), so nothing inside it is committed. The challenge expects the spec and guidance **not** to ship in the public repo, while the sample data (`sample-groups.json`) and the tokens **do** ship, because the app consumes them. When wiring them in, copy or move them into the app (for example `data/` and `app/` styles) instead of importing from `design-reference/`.
+- Never commit `.env`. The root `.gitignore` ignores `.env*`, which also ignores `.env.example`. Add a `!.env.example` exception when one is added at the root.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

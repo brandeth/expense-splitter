@@ -1,0 +1,201 @@
+# Roadmap
+
+The build plan for Expense Splitter, broken into phases. It follows the challenge's advice to start with the foundation (design system, data model, auth), then layer features on top. Spec paths are relative to `design-reference/`.
+
+**How to use this file**
+
+- Work one phase at a time, and tick tasks off as they land.
+- Each phase ends with a **Done when** check. Don't start the next phase until it passes.
+- After each phase or task, the agent suggests the next one (see the Workflow section of `AGENTS.md`).
+- The plan assumes the **full-stack path** (recommended). If the frontend-only path is chosen in Phase 0, Phase 3 becomes a localStorage store with no auth, and Phase 9 has a single "Get Started" CTA instead of guest mode.
+
+| # | Phase | Status |
+|---|-------|--------|
+| 0 | Decisions and project setup | Not started |
+| 1 | Design system and app shell | Not started |
+| 2 | Domain engine | Not started |
+| 3 | Data layer and authentication | Not started |
+| 4 | Groups and group dashboard | Not started |
+| 5 | Currency integration | Not started |
+| 6 | Expense entry | Not started |
+| 7 | Settlement flow | Not started |
+| 8 | Categories and filtering | Not started |
+| 9 | Guest mode and landing page | Not started |
+| 10 | Quality pass and launch | Not started |
+| 11 | Stretch features | Not started |
+| 12 | Differentiators | Not started |
+
+---
+
+## Phase 0: Decisions and project setup
+
+**Goal:** settle the choices every later phase depends on, and get a deploy pipeline running from day one.
+
+- [ ] Choose the path: full-stack or frontend-only (`spec/technical-requirements.md`)
+- [ ] Choose the database and auth provider
+- [ ] Choose the currency API and get a free key
+- [ ] Choose 1-2 differentiators (`spec/differentiators.md`). This can wait until Phase 12, but knowing early helps the data model.
+- [ ] Choose the rounding rule for leftover cents
+- [ ] Add a root `.env.example` and a `!.env.example` exception in `.gitignore`
+- [ ] Add a test runner (Vitest) and a `test` script
+- [ ] Connect the repo to the hosting provider and deploy the scaffold
+
+**Done when:** decisions are recorded in `AGENTS.md` and `README.md`, `npm test` runs, and a live preview URL exists.
+
+## Phase 1: Design system and app shell
+
+**Goal:** the brand kit wired into the app, with a responsive shell to build features inside.
+**Spec:** `guidance/brand-kit.md`, `starter/`, `guidance/accessibility.md`, `guidance/patterns.md` (navigation)
+
+- [ ] Move `tokens.css` and the Tailwind theme mapping into the app's global styles. Remove the template colors.
+- [ ] Load Manrope and IBM Plex Mono with `next/font`, and point `--font-sans` / `--font-mono` at them. Remove Geist.
+- [ ] Theme: follow the OS setting, add a light/dark/system toggle that saves the choice, and set `data-theme` from an inline `<head>` script so there's no flash
+- [ ] UI primitives: Button, IconButton, Input, Select, Dialog/Sheet, Avatar (initials on `avatarColor`), Amount (mono, tabular-nums), Badge, Skeleton, Toast/live region
+- [ ] Install Lucide, and set the icon stroke to 1.5-1.8
+- [ ] App shell: group sidebar on desktop, bottom nav or menu on mobile, skip link, landmarks, `aria-current`
+- [ ] Custom SVG favicon, and per-page titles
+- [ ] Replace the template `app/page.tsx` with a placeholder
+
+**Done when:** the shell renders in both themes with no theme flash, keyboard focus is visible everywhere, and nothing scrolls horizontally from 320px up.
+
+## Phase 2: Domain engine
+
+**Goal:** all money logic as pure, tested TypeScript, independent of UI and storage.
+**Spec:** `data/README.md` (types and edge cases), `spec/core-requirements.md` (features 3-7), `spec/technical-requirements.md` (balance calculation)
+
+- [ ] Domain types (Group, Member, Expense, Split, Settlement), based on `data/README.md`
+- [ ] Money helpers: integer minor units, per-currency decimals (JPY 0), conversion with a stored rate, `Intl.NumberFormat` formatting for the 10 required currencies
+- [ ] Split calculators: equal (with exclusions), exact, percentage, shares, with deterministic remainder distribution
+- [ ] Split validation with plain-language errors ("Percentages must add up to 100%. Currently: 95%")
+- [ ] Balance calculation: per-member net balance in the group currency, with a residual threshold of 0.01
+- [ ] Pairwise settlement suggestions, and validation that rejects settling a debt that doesn't exist
+- [ ] Group summaries: total spent, your total paid, your total share
+- [ ] Tests against every edge case in `data/README.md`
+
+**Done when:** tests pass for all sample groups, every group's balances sum to 0, splits always add up to the expense total, and Sarah's Birthday shows Chloe owing Ben $14.37.
+
+## Phase 3: Data layer and authentication
+
+**Goal:** a real database and real accounts, behind one data-access interface that guest mode can also implement.
+**Spec:** `spec/technical-requirements.md` (database, authentication), `spec/core-requirements.md` (10, data persistence)
+
+- [ ] Schema: users, preferences, groups, members (name-only allowed), expenses (with stored `exchangeRate` and a user-override flag), splits, settlements, custom categories
+- [ ] Migrations, plus a seed script that loads `sample-groups.json`
+- [ ] Data-access layer with a database implementation and a session-scoped guest implementation
+- [ ] Auth flows: sign up, sign in, sign out, password reset, a session that survives a browser restart
+- [ ] Protected routes that redirect to sign-in (read the bundled docs on `proxy.ts` first)
+- [ ] Efficient queries: load one group's data without loading every expense
+
+**Done when:** a new account can sign in on two browsers and see the same data, protected routes redirect, and the guest store loads all 5 sample groups.
+
+## Phase 4: Groups and group dashboard
+
+**Goal:** browse groups and see where each one stands. Design challenge #2.
+**Spec:** `spec/design-challenges.md` #2, `spec/core-requirements.md` (1, 5), `guidance/patterns.md`, `preview.jpg`
+
+- [ ] **Design check-in first:** agree on the dashboard's information hierarchy and how it changes across breakpoints
+- [ ] Sidebar group list, with your net balance per group
+- [ ] Group dashboard: your balance card, group summary, member balances, recent activity, settle-up nudges
+- [ ] Expense list (newest first) with an expandable detail view (payer, split breakdown, original and converted amounts)
+- [ ] Group CRUD: create, edit (name, description, currency), delete only when all debts are settled, with confirmation
+- [ ] Members: add by name (email optional), remove only when their balance is zero
+- [ ] Empty states, and a welcoming new-group state
+- [ ] Skeleton loading that matches the final layout
+
+**Done when:** all 5 sample groups display correctly, the 5-member Camping Weekend layout holds up, and the design decisions are written in the README.
+
+## Phase 5: Currency integration
+
+**Goal:** live exchange rates that are cached, stored, and fail gracefully.
+**Spec:** `spec/technical-requirements.md` (currency conversion API), `spec/core-requirements.md` (7)
+
+- [ ] Server-side rate fetching. The API key never reaches the client.
+- [ ] Rate caching (hourly to daily) using the framework's caching APIs (read the bundled Cache Components docs first)
+- [ ] Fallback to the last cached rate with a "rates may be outdated" notice, without blocking entry
+- [ ] Store the rate on each expense and settlement, and support a manual override
+- [ ] Show original and converted amounts, with currency codes explained (`<abbr>` or an `aria-label`)
+
+**Done when:** a JPY expense in a USD group converts with a live rate, the rate stays fixed after save, and turning off the API still lets you add expenses.
+
+## Phase 6: Expense entry
+
+**Goal:** fast logging for the common case, with every split type available. Design challenge #1.
+**Spec:** `spec/design-challenges.md` #1, `spec/core-requirements.md` (2-4), `guidance/patterns.md` (forms)
+
+- [ ] **Design check-in first:** the fast path, how to reach advanced splits, and mobile sheet vs. desktop panel
+- [ ] Amount-first form with smart defaults: today, the group currency, split equally among everyone
+- [ ] Payer selection and member chips for the split, with "3 of 4 selected" announced
+- [ ] Split type switcher (equal, exact, percentage, shares), with a live per-person preview and inline validation
+- [ ] Create, edit and delete (with confirmation). Optimistic updates, and the form keeps its data if saving fails.
+- [ ] The split method appears on expenses in the timeline when it isn't equal
+
+**Done when:** an equal split takes a handful of taps on mobile, every split type validates with clear errors, and the flow works with the keyboard alone and with a screen reader.
+
+## Phase 7: Settlement flow
+
+**Goal:** settling up feels clear, trustworthy and satisfying. Design challenge #3.
+**Spec:** `spec/design-challenges.md` #3, `spec/core-requirements.md` (6), `guidance/patterns.md` (settlement flow)
+
+- [ ] **Design check-in first:** how suggestions are presented, the record-payment flow, partial payments, and the "all settled up" moment
+- [ ] Pairwise suggestions, with no nudges for amounts under $1
+- [ ] Record a settlement from a suggestion in one tap, with the amount and date editable for partial payments
+- [ ] Settlements shown in the timeline, visually distinct from expenses
+- [ ] Balances update immediately, and the result is announced through an `aria-live` region
+- [ ] A celebratory "all settled up" state
+
+**Done when:** a partial settlement leaves the correct remainder, a group can be settled to zero, and the outcome is announced to screen readers.
+
+## Phase 8: Categories and filtering
+
+**Goal:** organize spending and break it down.
+**Spec:** `spec/core-requirements.md` (8)
+
+- [ ] 9 predefined categories with icons, plus custom categories per group or user
+- [ ] Filters by category, date range and member (payer or participant) that combine
+- [ ] Spending breakdown by category, with totals and percentages
+
+**Done when:** a combined filter such as "Food & Drink in March paid by Alex" returns the right expenses, and custom categories work in filters and in the breakdown.
+
+## Phase 9: Guest mode and landing page
+
+**Goal:** a visitor sees the product working within seconds.
+**Spec:** `spec/core-requirements.md` (11, guest mode), `README.md` (the guest experience)
+
+- [ ] `/guest` route: one click from the landing page into a session seeded with the 5 sample groups
+- [ ] Every feature works for guests. Sign-up prompts are gentle and explain what signing up unlocks.
+- [ ] Landing page: hero with the value proposition, 3-4 feature highlights, "Sign Up" and "Try as Guest" CTAs
+- [ ] Landing performance: interactive in under 2 seconds, no heavy assets blocking the first render
+
+**Done when:** an incognito visitor can go from the landing page to exploring Trip to Japan in one click, and guest data doesn't carry over to the next visit.
+
+## Phase 10: Quality pass and launch
+
+**Goal:** a submission-ready product.
+**Spec:** `guidance/accessibility.md`, `spec/technical-requirements.md` (performance targets), `README-template.md`
+
+- [ ] Responsive pass across phone, tablet and desktop, with 44px touch targets
+- [ ] Accessibility audit: keyboard-only run, screen reader run, 200% zoom, reduced motion, axe or Lighthouse
+- [ ] Performance: skeletons with no layout shift, optimistic updates, smooth scrolling with 50+ expenses
+- [ ] Error states: specific messages, never raw errors, no lost form data
+- [ ] Production deploy with environment variables set, tested in incognito
+- [ ] Lighthouse scores of at least 85 for Performance and 90 for Accessibility and Best Practices, recorded in the README
+- [ ] Complete the README: design decisions, journey, AI reflection, self-assessment, screenshot
+
+**Done when:** the Lighthouse targets are met on the live URL, and the README is complete.
+
+## Phase 11: Stretch features
+
+**Spec:** `spec/core-requirements.md` (12-15)
+
+- [ ] Activity feed: all group events, relative times, pagination, near real time
+- [ ] Recurring expenses: weekly, biweekly or monthly; pause; edit the template; one-off adjustments
+- [ ] Export and reports: CSV export, per-member and per-category summaries, date ranges
+- [ ] Performance targets from feature 15
+
+## Phase 12: Differentiators
+
+**Spec:** `spec/differentiators.md`. Pick 1-2 in Phase 0 or here.
+
+- [ ] Differentiator 1: _TBD_
+- [ ] Differentiator 2 (optional): _TBD_
+- [ ] Document the choice, approach and lessons in the README
