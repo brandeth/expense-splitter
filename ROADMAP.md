@@ -7,11 +7,11 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 - Work one phase at a time, and tick tasks off as they land.
 - Each phase ends with a **Done when** check. Don't start the next phase until it passes.
 - After each phase or task, the agent suggests the next one (see the Workflow section of `AGENTS.md`).
-- The plan assumes the **full-stack path** (recommended). If the frontend-only path is chosen in Phase 0, Phase 3 becomes a localStorage store with no auth, and Phase 9 has a single "Get Started" CTA instead of guest mode.
+- **Path:** full-stack with Supabase (Postgres, Auth, Row Level Security), decided in Phase 0.
 
 | # | Phase | Status |
 |---|-------|--------|
-| 0 | Decisions and project setup | Not started |
+| 0 | Decisions and project setup | In progress |
 | 1 | Design system and app shell | Not started |
 | 2 | Domain engine | Not started |
 | 3 | Data layer and authentication | Not started |
@@ -31,14 +31,18 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 
 **Goal:** settle the choices every later phase depends on, and get a deploy pipeline running from day one.
 
-- [ ] Choose the path: full-stack or frontend-only (`spec/technical-requirements.md`)
-- [ ] Choose the database and auth provider
+- [x] Choose the path: full-stack (`spec/technical-requirements.md`)
+- [x] Choose the database and auth provider: Supabase
 - [ ] Choose the currency API and get a free key
 - [ ] Choose 1-2 differentiators (`spec/differentiators.md`). This can wait until Phase 12, but knowing early helps the data model.
 - [ ] Choose the rounding rule for leftover cents
-- [ ] Add a root `.env.example` and a `!.env.example` exception in `.gitignore`
-- [ ] Add a test runner (Vitest) and a `test` script
-- [ ] Connect the repo to the hosting provider and deploy the scaffold
+- [x] Add a root `.env.example` and a `!.env.example` exception in `.gitignore`
+- [x] Add a test runner (Vitest) and a `test` script
+- [x] Target Node.js 26 LTS (`.nvmrc`, `@types/node` 26)
+- [ ] Install Node.js 26 LTS locally, and set Node 26 on the host
+- [ ] Choose the hosting provider (Vercel fits Next.js best)
+- [ ] Create the Supabase project (save its keys to `.env.local` and later to the host)
+- [ ] Push the repo to GitHub, connect it to the host, and deploy the scaffold
 
 **Done when:** decisions are recorded in `AGENTS.md` and `README.md`, `npm test` runs, and a live preview URL exists.
 
@@ -63,6 +67,7 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 **Goal:** all money logic as pure, tested TypeScript, independent of UI and storage.
 **Spec:** `data/README.md` (types and edge cases), `spec/core-requirements.md` (features 3-7), `spec/technical-requirements.md` (balance calculation)
 
+- [ ] Copy `sample-groups.json` into the app (for example `data/`) so tests and the guest seed don't depend on `design-reference/`
 - [ ] Domain types (Group, Member, Expense, Split, Settlement), based on `data/README.md`
 - [ ] Money helpers: integer minor units, per-currency decimals (JPY 0), conversion with a stored rate, `Intl.NumberFormat` formatting for the 10 required currencies
 - [ ] Split calculators: equal (with exclusions), exact, percentage, shares, with deterministic remainder distribution
@@ -79,7 +84,10 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 **Goal:** a real database and real accounts, behind one data-access interface that guest mode can also implement.
 **Spec:** `spec/technical-requirements.md` (database, authentication), `spec/core-requirements.md` (10, data persistence)
 
+- [ ] Install `@supabase/supabase-js` and `@supabase/ssr`, with server and browser clients (read the bundled Next.js auth docs first)
+- [ ] Supabase CLI for local development and migrations
 - [ ] Schema: users, preferences, groups, members (name-only allowed), expenses (with stored `exchangeRate` and a user-override flag), splits, settlements, custom categories
+- [ ] Row Level Security policies: members can only see and change their own groups' data
 - [ ] Migrations, plus a seed script that loads `sample-groups.json`
 - [ ] Data-access layer with a database implementation and a session-scoped guest implementation
 - [ ] Auth flows: sign up, sign in, sign out, password reset, a session that survives a browser restart
