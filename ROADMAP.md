@@ -13,7 +13,7 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 |---|-------|--------|
 | 0 | Decisions and project setup | In progress |
 | 1 | Design system and app shell | Done |
-| 2 | Domain engine | Not started |
+| 2 | Domain engine | Done |
 | 3 | Data layer and authentication | Not started |
 | 4 | Groups and group dashboard | Not started |
 | 5 | Currency integration | Not started |
@@ -35,7 +35,7 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 - [x] Choose the database and auth provider: Supabase
 - [ ] Choose the currency API and get a free key
 - [ ] Choose 1-2 differentiators (`spec/differentiators.md`). This can wait until Phase 12, but knowing early helps the data model.
-- [ ] Choose the rounding rule for leftover cents
+- [x] Choose the rounding rule for leftover cents: largest remainder, ties in member order
 - [x] Add a root `.env.example` and a `!.env.example` exception in `.gitignore`
 - [x] Add a test runner (Vitest) and a `test` script
 - [x] Target Node.js 26 LTS (`.nvmrc`, `@types/node` 26)
@@ -71,13 +71,13 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 - [x] Copy `sample-groups.json` into the app (`data/`) so tests and the guest seed don't depend on `design-reference/`
 - [x] Domain types (Group, Member, Expense, Split, Settlement), based on `data/README.md` (`lib/domain/types.ts`)
 - [x] Minor-unit currency formatting (`lib/money/format.ts`), built for the Amount component
-- [ ] Money helpers: integer minor units, per-currency decimals (JPY 0), conversion with a stored rate, `Intl.NumberFormat` formatting for the 10 required currencies
-- [ ] Split calculators: equal (with exclusions), exact, percentage, shares, with deterministic remainder distribution
-- [ ] Split validation with plain-language errors ("Percentages must add up to 100%. Currently: 95%")
-- [ ] Balance calculation: per-member net balance in the group currency, with a residual threshold of 0.01
-- [ ] Pairwise settlement suggestions, and validation that rejects settling a debt that doesn't exist
-- [ ] Group summaries: total spent, your total paid, your total share
-- [ ] Tests against every edge case in `data/README.md`
+- [x] Money helpers: integer minor units, per-currency decimals (JPY 0), conversion with a stored rate, amount parsing, `Intl.NumberFormat` formatting for the 10 required currencies (`lib/money/`)
+- [x] Split calculators: equal (with exclusions), exact, percentage, shares, with deterministic remainder distribution (`lib/domain/splits.ts`)
+- [x] Split validation with plain-language errors ("Percentages must add up to 100%. Currently: 95%")
+- [x] Balance calculation: per-member net balance in the group currency, with a residual threshold of 0.01 (`lib/domain/balances.ts`)
+- [x] Settle-up suggestions from net balances, direct pairwise debts for context, and validation that rejects settling a debt that doesn't exist
+- [x] Group summaries: total spent, your total paid, your total share
+- [x] Tests against every edge case in `data/README.md` (70 tests; the engine reproduces all 43 sample splits)
 
 **Done when:** tests pass for all sample groups, every group's balances sum to 0, splits always add up to the expense total, and Sarah's Birthday shows Chloe owing Ben $14.37.
 

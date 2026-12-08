@@ -2,7 +2,7 @@
 
 Expense Splitter is a [Frontend Mentor](https://www.frontendmentor.io) **Product Challenge**: a group expense-splitting app (groups, flexible splits, multi-currency, balances and settlements) built from a written spec, with no Figma file. It is a multi-session build. Act as a collaborative builder, not a mentor.
 
-**Status:** Phase 1 (design system and app shell) is done. Phase 0 still has the hosting, Supabase project, currency API and rounding-rule items open. The app shell reads the sample groups directly until the data-access layer lands in Phase 3. The phased build plan is in [`ROADMAP.md`](ROADMAP.md).
+**Status:** Phases 1 (design system and app shell) and 2 (domain engine) are done. Phase 0 still has the hosting, Supabase project and currency API items open. The app shell reads the sample groups directly until the data-access layer lands in Phase 3. The phased build plan is in [`ROADMAP.md`](ROADMAP.md).
 
 ## Reference material: `design-reference/`
 
@@ -32,12 +32,13 @@ The challenge brief lives in `design-reference/`. Read the relevant file before 
 
 - **Path:** full-stack (real database, auth, guest mode)
 - **Database and auth:** Supabase (Postgres + Supabase Auth). Protect every table with Row Level Security. The secret key is server-only.
+- **Rounding rule:** each share gets the floor of its exact amount, and leftover cents go one at a time to the largest fractional remainders, ties in group member order. For equal splits that means the first members in member order get the extra cent. This reproduces every split in the sample data. Implemented in `lib/money/allocate.ts`.
+- **Settle-up suggestions come from net balances**, not from direct pairwise debts: the member who owes most pays the member owed most, repeated until everyone is at zero (`suggestSettlements`). Direct debts (`computeDirectDebts`) are only for explaining where a balance comes from. The sample data needs this: Sarah's Birthday Present nets to one debt, Chloe owes Ben $14.37, but its direct debts include "Olivia owes Marcus $35.62" although both are at $0.
 
 **Still open: ask before choosing.** Don't pick one silently. Ask, then record the answer here and in `README.md`.
 
 - **Currency API** (ExchangeRate-API, Open Exchange Rates, Fixer, FreeCurrencyAPI)
-- **Differentiators** (1-2 of: data viz, debt simplification, smart suggestions, receipt scanning)
-- **Rounding rule** for leftover cents (for example, the remainder goes to the payer). It must be deterministic and documented.
+- **Differentiators** (1-2 of: data viz, debt simplification, smart suggestions, receipt scanning). Note that settle-up suggestions already route through net balances; the debt-simplification differentiator would add a provably minimal set of payments and the before/after view.
 
 ## Collaboration
 
@@ -85,11 +86,11 @@ After a phase or task is implemented, finish by suggesting the next phase or tas
 These rules come from the spec and the sample data. Getting them wrong produces wrong balances.
 
 - **Currency decimals vary:** JPY has 0 decimal places, USD and EUR have 2. Do the math in integer minor units per currency, not in floating-point dollars.
-- **Splits must sum exactly to the expense total.** Distribute the remainder cents with one deterministic rule. Examples: $24.50 / 4 = 6.13, 6.13, 6.12, 6.12. ¥4,850 / 4 = 1,213, 1,213, 1,212, 1,212.
+- **Splits must sum exactly to the expense total.** Leftover cents follow the rounding rule under Decisions. Examples: $24.50 / 4 = 6.13, 6.13, 6.12, 6.12. ¥4,850 / 4 = 1,213, 1,213, 1,212, 1,212.
 - **Split types:** `equal` (members can be excluded), `exact` (must sum to the total), `percentage` (must sum to 100%), `shares` (relative weights). A $0 split for one member is valid.
 - **Exchange rates are stored per expense and per settlement** (`exchangeRate` to the group's default currency, captured at entry time). Balances use the stored rate, never a re-fetched one. A user override replaces the stored rate (optionally flag it as user-set).
-- **Balances:** payer is credited the full amount, each split member is debited their share, all converted to the group currency. The sum of all balances in a group is always 0. Treat a residual of 0.01 or less as zero.
-- **There is no per-expense "settled" flag.** Settlement state comes only from balances plus recorded settlements. Partial settlements are allowed. Settling a debt that doesn't exist is not.
+- **Balances:** payer is credited the full amount, each split member is debited their share, all converted to the group currency. Convert an expense's total once (rounding half up) and allocate it across the splits by their original amounts, so converted shares always sum to the converted total. The sum of all balances in a group is always exactly 0. Treat a residual of one minor unit or less as zero (`isSettled`).
+- **There is no per-expense "settled" flag.** Settlement state comes only from balances plus recorded settlements. Partial settlements are allowed. A payment is valid only if the payer currently owes money, the recipient is owed money, and the amount is no more than the smaller of the two (`validateSettlement`).
 - **Name-only members** (no email or account, for example Dev Okafor in Camping Weekend) take part in splits and balances like anyone else.
 - **Currencies:** support at least USD, EUR, GBP, JPY, CAD, AUD, CHF, CNY, INR, MXN. Format with `Intl.NumberFormat` ($1,234.56, ¥123,456). Never truncate an amount or round it for display.
 - **Categories:** Food & Drink, Transport, Accommodation, Housing, Entertainment, Shopping, Utilities, Groceries, Other, plus custom categories.
@@ -108,7 +109,8 @@ These rules come from the spec and the sample data. Getting them wrong produces 
 
 ## Code conventions
 
-- **Where things live:** routes in `app/` (the signed-in or guest app sits in the `(app)` route group, which renders `AppShell`); UI primitives in `components/ui/`; shell in `components/shell/`; pure logic in `lib/` (`lib/domain/`, `lib/money/`); seed data in `data/`. Add every new primitive to the dev-only gallery at `/dev/ui`.
+- **Where things live:** routes in `app/` (the signed-in or guest app sits in the `(app)` route group, which renders `AppShell`); UI primitives in `components/ui/`; shell in `components/shell/`; seed data in `data/`. Add every new primitive to the dev-only gallery at `/dev/ui`.
+- **Money logic is pure and tested:** `lib/money/` (`units.ts` minor units, conversion and `parseAmount`; `allocate.ts` the rounding rule; `format.ts`; `currencies.ts`) and `lib/domain/` (`types.ts`; `splits.ts` with `computeSplit`; `balances.ts` with `computeBalances`, `suggestSettlements`, `computeDirectDebts`, `summarizeGroup`, `summarizeMember`, `validateSettlement`). All amounts are integer minor units; `lib/sample-data.ts` converts the JSON's major units on load. UI and data code call these, never re-implement the math. Any change here needs a test.
 - **Colors:** Tailwind's default palette is removed, so only token utilities exist (`bg-surface`, `text-text-secondary`, `border-border`, `text-owe` ...). Tokens live in `app/styles/tokens.css` and switch themes by themselves, so never use the `dark:` variant.
 - **Contrast rules** (measured against the tokens; some are stricter than the brand kit implies):
   - Text on the accent uses `text-bg-primary`, not white. White on the dark-theme accent is only about 3.2:1.
