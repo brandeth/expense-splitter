@@ -70,6 +70,9 @@ _To be documented._
 - **Theming:** light and dark follow the OS by default, and a System / Light / Dark toggle saves an override. A tiny inline script applies the saved choice before first paint, so there's no flash, and pages stay fully static because the theme is never read on the server.
 - **Contrast over the concept image:** measuring the brand tokens showed a few pairings that miss WCAG AA. White text on the dark-theme blue is about 3.2:1, so buttons use the page background color for text (5:1 or better in both themes). Light-mode owe/owed text on their tinted backgrounds is about 4.3:1, so tints sit only behind large figures, and small badges use a tinted border instead.
 - **Navigation:** a group sidebar on wide screens. On narrow screens a top bar opens the same navigation in a drawer.
+- **Rounding:** money is stored and computed in whole cents (or whole yen). When a split leaves extra cents, they go to whoever's exact share had the largest fraction, with ties going to group members in order. So $100 split three ways is $33.34, $33.33, $33.33, and every split always adds up to the total exactly.
+- **Who pays whom:** settle-up suggestions come from each person's net balance, pairing whoever owes the most with whoever is owed the most. That keeps it to as few payments as people involved, and it matches how the sample groups were settled. For example, Sarah's Birthday Present ends with a single debt, Chloe owes Ben $14.37.
+- **Currency conversion:** each expense is converted once with the rate stored at entry time, rounding half up, and then shared out by the original split. ¥4,850 at 0.0067 is exactly $32.495, which becomes $32.50; naive floating-point math would give $32.49.
 - **Balances never rely on color alone:** every balance shows a +/- sign, and optionally a direction arrow, alongside the owe/owed color.
 
 ---
@@ -80,7 +83,7 @@ _To be documented._
 
 | Session | Focus | What I accomplished |
 |---------|-------|-------------------|
-| 1 | Setup and design system | Scaffolded Next.js, reviewed the challenge brief, wrote the project docs, agent context and roadmap; chose full-stack with Supabase; set up Vitest and env template; built the design system, theming and app shell |
+| 1 | Setup and design system | Scaffolded Next.js, reviewed the challenge brief, wrote the project docs, agent context and roadmap; chose full-stack with Supabase; set up Vitest and env template; built the design system, theming and app shell; built and tested the money engine (splits, rounding, balances, settle-up suggestions) |
 
 <!-- Initial approach vs. final, decisions reconsidered, and surprises go here as the build progresses. -->
 

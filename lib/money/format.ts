@@ -1,7 +1,8 @@
+import { toMajor } from "./units";
+
 /**
  * Currency formatting for amounts stored as integer minor units
- * (cents for USD, whole yen for JPY). Phase 2 builds the rest of the money
- * helpers on top of this.
+ * (cents for USD, whole yen for JPY).
  */
 
 /** Display locale. Fixed for now so server and client render identically. */
@@ -17,16 +18,6 @@ function formatter(currency: string, signDisplay: Intl.NumberFormatOptions["sign
     formatters.set(key, cached);
   }
   return cached;
-}
-
-/** Number of minor-unit digits for an ISO 4217 code: USD 2, JPY 0. */
-export function currencyDigits(currency: string): number {
-  return formatter(currency, "auto").resolvedOptions().maximumFractionDigits ?? 2;
-}
-
-/** Converts integer minor units to a major-unit number: 4500 USD -> 45. */
-export function toMajor(minor: number, currency: string): number {
-  return minor / 10 ** currencyDigits(currency);
 }
 
 /**
