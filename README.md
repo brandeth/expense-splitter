@@ -6,7 +6,7 @@ A group expense-splitting app with multi-currency support, flexible split types,
 
 **Live URL:** _not deployed yet_
 
-> **Status:** early development. The design system and app shell are in place (Phase 1); features come next. This README follows the challenge's `README-template.md` and is filled in as decisions are made. The phased build plan is in [ROADMAP.md](ROADMAP.md).
+> **Status:** early development. The design system, app shell, money engine, database and accounts are in place (Phases 1-3); the group dashboard and expense features come next. This README follows the challenge's `README-template.md` and is filled in as decisions are made. The phased build plan is in [ROADMAP.md](ROADMAP.md).
 
 ---
 
@@ -34,7 +34,7 @@ Expense Splitter helps roommates, travel companions and friend groups log who pa
 | Icons | Lucide |
 | Fonts | Manrope (UI), IBM Plex Mono (figures) |
 | Database | Supabase (Postgres with Row Level Security) |
-| Authentication | Supabase Auth (email and password) |
+| Authentication | Supabase Auth (email and password; anonymous sign-ins for the guest demo) |
 | Testing | Vitest |
 | Currency API | _TBD_ |
 | Hosting | _TBD_ |
@@ -73,6 +73,8 @@ _To be documented._
 - **Rounding:** money is stored and computed in whole cents (or whole yen). When a split leaves extra cents, they go to whoever's exact share had the largest fraction, with ties going to group members in order. So $100 split three ways is $33.34, $33.33, $33.33, and every split always adds up to the total exactly.
 - **Who pays whom:** settle-up suggestions come from each person's net balance, pairing whoever owes the most with whoever is owed the most. That keeps it to as few payments as people involved, and it matches how the sample groups were settled. For example, Sarah's Birthday Present ends with a single debt, Chloe owes Ben $14.37.
 - **Currency conversion:** each expense is converted once with the rate stored at entry time, rounding half up, and then shared out by the original split. ¥4,850 at 0.0067 is exactly $32.495, which becomes $32.50; naive floating-point math would give $32.49.
+- **Guest demo:** "Try as Guest" signs the visitor in anonymously and copies the five sample groups into the database for them, with the guest playing the first member of each group (Alex in Trip to Japan). Guests use exactly the same code and security rules as accounts, so everything they try is the real thing. Guest data is deleted after 24 hours. The button is a form, not a link, so link prefetching and crawlers never create guests. `/guest` does the same for the shareable demo link.
+- **Data integrity in the database:** money is stored as whole cents (or yen), and the database itself refuses an expense whose splits don't add up to its amount, or a payment between members of different groups. Row Level Security means every query only ever sees the signed-in person's groups.
 - **Balances never rely on color alone:** every balance shows a +/- sign, and optionally a direction arrow, alongside the owe/owed color.
 
 ---
@@ -84,6 +86,7 @@ _To be documented._
 | Session | Focus | What I accomplished |
 |---------|-------|-------------------|
 | 1 | Setup and design system | Scaffolded Next.js, reviewed the challenge brief, wrote the project docs, agent context and roadmap; chose full-stack with Supabase; set up Vitest and env template; built the design system, theming and app shell; built and tested the money engine (splits, rounding, balances, settle-up suggestions) |
+| 2 | Data layer and accounts | Designed the Postgres schema with Row Level Security and database tests; added sign-up, sign-in, sign-out and password reset; protected routes; built the guest demo on anonymous sign-ins; moved the app from the bundled sample data to the database |
 
 <!-- Initial approach vs. final, decisions reconsidered, and surprises go here as the build progresses. -->
 
@@ -115,21 +118,23 @@ _To be completed before submission._
 
 ## Known limitations
 
-_To be documented._
+- Guests can't yet turn their demo into an account and keep its data; signing up starts a fresh account (planned for Phase 9).
+- Guest sign-ins are rate-limited by Supabase but not yet protected by a CAPTCHA (planned before launch).
 
 ---
 
 ## Running locally
 
-Requires Node.js 26 LTS (pinned in `.nvmrc`) and a [Supabase](https://supabase.com) project.
+Requires Node.js 26 LTS (pinned in `.nvmrc`) and Docker (for the local [Supabase](https://supabase.com) stack).
 
 ```bash
 npm install
-cp .env.example .env.local   # then fill in the values
+npm run db:start             # local Supabase: Postgres, Auth, Studio, Mailpit
+cp .env.example .env.local   # then fill in the Supabase values from `npx supabase status`
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3000](http://localhost:3000) and click **Try as Guest**, or sign in with the local test account listed in `supabase/seed.sql`. The local stack runs on ports 554xx: Studio at http://127.0.0.1:55423, and emails (sign-up confirmation, password reset) are caught by Mailpit at http://127.0.0.1:55424.
 
 | Script | What it does |
 |--------|--------------|
@@ -139,6 +144,10 @@ Open [http://localhost:3000](http://localhost:3000).
 | `npm run lint` | Run ESLint |
 | `npm test` | Run the unit tests once |
 | `npm run test:watch` | Run the unit tests in watch mode |
+| `npm run db:start` / `db:stop` | Start or stop the local Supabase stack |
+| `npm run db:reset` | Rebuild the local database from the migrations and `supabase/seed.sql` |
+| `npm run db:test` | Run the database tests (Row Level Security, constraints) |
+| `npm run db:types` | Regenerate `lib/supabase/database.types.ts` from the local schema |
 
 ### Environment variables
 
@@ -160,9 +169,11 @@ Copy `.env.example` to `.env.local` and fill in the values. Never commit `.env.l
 ```
 expense-splitter/
 ├── app/                  # Next.js App Router (routes, global styles, tokens)
-├── components/           # UI primitives, app shell, theme toggle
+├── components/           # UI primitives, app shell, auth forms, theme toggle
 ├── data/                 # Sample groups for the guest experience
-├── lib/                  # Domain types and money helpers
+├── lib/                  # Money engine, domain types, data access (lib/data), Supabase clients, auth actions
+├── supabase/             # Local stack config, migrations, seed and database tests
+├── proxy.ts              # Session refresh and route protection
 ├── design-reference/     # Challenge brief: spec, brand kit, tokens, sample data (local reference, not shipped)
 ├── .env.example          # Environment variable template
 ├── .nvmrc                # Node.js version (26 LTS)

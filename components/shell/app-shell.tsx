@@ -1,19 +1,20 @@
 import { MobileNav } from "./mobile-nav";
-import { SidebarContent, type NavGroup } from "./sidebar";
+import { SidebarContent } from "./sidebar";
 
 /**
  * Signed-in / guest app frame: a fixed group sidebar from `lg` up, and a top
- * bar with a navigation drawer below that.
+ * bar with a navigation drawer below that. The frame is static; the user's
+ * groups and account stream in behind Suspense boundaries in the sidebar.
  */
-export function AppShell({ groups, children }: { groups: NavGroup[]; children: React.ReactNode }) {
+export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="lg:flex">
       <aside className="sticky top-0 hidden h-dvh w-sidebar shrink-0 border-r border-border-subtle bg-bg-secondary lg:block">
-        <SidebarContent groups={groups} navId="sidebar-groups-heading" />
+        <SidebarContent navId="sidebar-groups-heading" />
       </aside>
 
       <MobileNav>
-        <SidebarContent groups={groups} navId="drawer-groups-heading" />
+        <SidebarContent navId="drawer-groups-heading" />
       </MobileNav>
 
       <main id="main" tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">

@@ -2,17 +2,22 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { LayoutGrid } from "lucide-react";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
+import { listGroups } from "@/lib/data/groups";
 import { Brand } from "./brand";
 import { NavLink, navLinkStyles } from "./nav-link";
+import { UserMenu } from "./user-menu";
 
-export type NavGroup = { id: string; name: string };
+type NavGroup = { id: string; name: string };
 
 /**
- * Sidebar contents: brand, group navigation and theme toggle. Rendered in the
- * desktop sidebar and inside the mobile drawer.
+ * Sidebar contents: brand, group navigation, account and theme toggle.
+ * Rendered in the desktop sidebar and inside the mobile drawer. The groups and
+ * user are per-session reads (deduplicated per request), so each streams in
+ * behind its own Suspense boundary.
  */
-export function SidebarContent({ groups, navId }: { groups: NavGroup[]; navId: string }) {
+export function SidebarContent({ navId }: { navId: string }) {
   return (
     <div className="flex h-full flex-col">
       <div className="px-4 pt-5 pb-4">
@@ -23,16 +28,28 @@ export function SidebarContent({ groups, navId }: { groups: NavGroup[]; navId: s
         <h2 id={navId} className="px-3 pt-2 pb-2 text-xs font-semibold tracking-wider text-text-tertiary uppercase">
           Groups
         </h2>
-        {/* NavLink reads the pathname, which suspends for groups not known at build time. */}
-        <Suspense fallback={<GroupLinks groups={groups} Item={PlainLink} />}>
-          <GroupLinks groups={groups} Item={NavLink} />
+        <Suspense fallback={<GroupLinksSkeleton />}>
+          <GroupNav />
         </Suspense>
       </nav>
 
-      <div className="border-t border-border-subtle px-4 py-4">
+      <div className="flex flex-col gap-4 border-t border-border-subtle px-4 py-4">
+        <Suspense fallback={<Skeleton className="h-10 w-full" />}>
+          <UserMenu />
+        </Suspense>
         <ThemeToggle />
       </div>
     </div>
+  );
+}
+
+async function GroupNav() {
+  const list = await listGroups();
+  return (
+    // NavLink reads the pathname, which suspends for routes not known at build time.
+    <Suspense fallback={<GroupLinks groups={list} Item={PlainLink} />}>
+      <GroupLinks groups={list} Item={NavLink} />
+    </Suspense>
   );
 }
 
@@ -55,6 +72,16 @@ function GroupLinks({ groups, Item }: { groups: NavGroup[]; Item: LinkItem }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+function GroupLinksSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Loading groups" className="flex flex-col gap-2 px-3 pt-1">
+      {[0, 1, 2, 3].map((i) => (
+        <Skeleton key={i} className="h-5 w-full" />
+      ))}
+    </div>
   );
 }
 
