@@ -127,3 +127,27 @@ export function StatCard({
     </div>
   );
 }
+
+/**
+ * A small figure tile with an icon, for summary panels. Render inside a
+ * <dl className="flex flex-wrap gap-3">: tiles are at least as wide as their
+ * figure and wrap rather than cut it off.
+ */
+export function StatTile({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: React.ReactNode }) {
+  return (
+    // A <dl> group holds only <dt> and <dd>, so the icon lives in the <dt>, placed against the tile.
+    <div className="relative flex min-w-fit flex-1 basis-32 flex-col rounded-md border border-border-subtle py-2.5 pr-3 pl-14">
+      {/* The label comes first for screen readers ("Members, 4") and shows under the figure. */}
+      <dt className="order-2 text-xs text-text-secondary">
+        <span
+          aria-hidden="true"
+          className="absolute top-1/2 left-3 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-md bg-accent-subtle text-accent"
+        >
+          <Icon className="size-4" />
+        </span>
+        {label}
+      </dt>
+      <dd className="order-1 text-base font-bold">{children}</dd>
+    </div>
+  );
+}

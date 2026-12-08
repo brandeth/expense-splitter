@@ -14,6 +14,11 @@ type FieldProps = {
   /** Error message. Marks the control invalid and is announced with it. */
   error?: string;
   className?: string;
+  /**
+   * Classes for the label, e.g. "sm:sr-only" where a column header already
+   * shows it. The label always stays the control's accessible name.
+   */
+  labelClassName?: string;
 };
 
 /** Shared label, hint and error wiring for a form control. */
@@ -24,11 +29,12 @@ function FieldShell({
   error,
   required,
   className,
+  labelClassName,
   children,
 }: FieldProps & { id: string; required?: boolean; children: React.ReactNode }) {
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <label htmlFor={id} className="text-sm font-medium text-text-primary">
+      <label htmlFor={id} className={cn("text-sm font-medium text-text-primary", labelClassName)}>
         {label}
         {required && (
           <span aria-hidden="true" className="ml-0.5 text-error">
@@ -60,11 +66,11 @@ function describedBy(id: string, hint?: string, error?: string) {
 export type TextFieldProps = FieldProps & Omit<React.ComponentProps<"input">, "className">;
 
 /** Labelled text input. Always has a visible label (never placeholder-only). */
-export function TextField({ label, hint, error, className, id: idProp, required, ...props }: TextFieldProps) {
+export function TextField({ label, hint, error, className, labelClassName, id: idProp, required, ...props }: TextFieldProps) {
   const generated = useId();
   const id = idProp ?? generated;
   return (
-    <FieldShell id={id} label={label} hint={hint} error={error} required={required} className={className}>
+    <FieldShell id={id} label={label} hint={hint} error={error} required={required} className={className} labelClassName={labelClassName}>
       <input
         id={id}
         required={required}
@@ -86,6 +92,7 @@ export function SelectField({
   hint,
   error,
   className,
+  labelClassName,
   id: idProp,
   required,
   children,
@@ -94,7 +101,7 @@ export function SelectField({
   const generated = useId();
   const id = idProp ?? generated;
   return (
-    <FieldShell id={id} label={label} hint={hint} error={error} required={required} className={className}>
+    <FieldShell id={id} label={label} hint={hint} error={error} required={required} className={className} labelClassName={labelClassName}>
       <div className="relative">
         <select
           id={id}
@@ -119,11 +126,21 @@ export function SelectField({
 export type TextAreaFieldProps = FieldProps & Omit<React.ComponentProps<"textarea">, "className">;
 
 /** Labelled multi-line input, for notes and descriptions. */
-export function TextAreaField({ label, hint, error, className, id: idProp, required, rows = 3, ...props }: TextAreaFieldProps) {
+export function TextAreaField({
+  label,
+  hint,
+  error,
+  className,
+  labelClassName,
+  id: idProp,
+  required,
+  rows = 3,
+  ...props
+}: TextAreaFieldProps) {
   const generated = useId();
   const id = idProp ?? generated;
   return (
-    <FieldShell id={id} label={label} hint={hint} error={error} required={required} className={className}>
+    <FieldShell id={id} label={label} hint={hint} error={error} required={required} className={className} labelClassName={labelClassName}>
       <textarea
         id={id}
         rows={rows}

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { NewGroupForm } from "@/components/groups/new-group-form";
-import { Skeleton } from "@/components/ui/skeleton";
+import { PanelSkeleton } from "@/components/dashboard/skeletons";
 import { requireUser } from "@/lib/data/auth";
 import { getDefaultCurrency } from "@/lib/data/groups";
 
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "New group" };
 
 export default function NewGroupPage() {
   return (
-    <div className="max-w-content">
+    <>
       <Link
         href="/groups"
         className="mb-4 inline-flex items-center gap-1.5 rounded-sm text-sm text-text-secondary hover:text-text-primary pointer-coarse:min-h-11"
@@ -26,7 +26,7 @@ export default function NewGroupPage() {
           <Form />
         </Suspense>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -38,12 +38,11 @@ async function Form() {
 function FormSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading form" className="flex flex-col gap-6">
-      {[0, 1, 2, 3].map((i) => (
-        <div key={i}>
-          <Skeleton className="h-4 w-28" />
-          <Skeleton className="mt-2 h-10 w-full" />
-        </div>
-      ))}
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.25fr)_minmax(var(--detail-pane-width),1fr)]">
+        <PanelSkeleton rows={4} />
+        <PanelSkeleton rows={4} />
+      </div>
+      <PanelSkeleton rows={3} />
     </div>
   );
 }

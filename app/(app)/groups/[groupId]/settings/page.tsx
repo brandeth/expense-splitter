@@ -15,7 +15,7 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react";
-import { Card } from "@/components/dashboard/card";
+import { Card, StatTile } from "@/components/dashboard/card";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { PanelSkeleton } from "@/components/dashboard/skeletons";
 import { AddMemberButton, DeleteGroup, DetailsForm, MemberList } from "@/components/groups/group-settings";
@@ -163,15 +163,15 @@ function GroupSummary({ group, userId, memberCount }: { group: Group; userId: st
     >
       {/* Figures never truncate: each tile is at least as wide as its figure, and they wrap when the rail is narrow. */}
       <dl className="flex flex-wrap gap-3">
-        <SummaryTile icon={Users} label="Members">
+        <StatTile icon={Users} label="Members">
           <span className="figures">{memberCount}</span>
-        </SummaryTile>
-        <SummaryTile icon={ReceiptText} label="Total spent">
+        </StatTile>
+        <StatTile icon={ReceiptText} label="Total spent">
           <Amount minor={summary.totalSpent} currency={group.currency} />
-        </SummaryTile>
-        <SummaryTile icon={Scale} label="Your balance">
+        </StatTile>
+        <StatTile icon={Scale} label="Your balance">
           {you ? <Amount minor={you.balance} currency={group.currency} variant="balance" /> : "—"}
-        </SummaryTile>
+        </StatTile>
       </dl>
       <dl className="mt-3 divide-y divide-border-subtle text-sm">
         <SummaryRow icon={Wallet} label="Currency">
@@ -182,25 +182,6 @@ function GroupSummary({ group, userId, memberCount }: { group: Group; userId: st
         </SummaryRow>
       </dl>
     </Card>
-  );
-}
-
-function SummaryTile({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: React.ReactNode }) {
-  return (
-    // A <dl> group holds only <dt> and <dd>, so the icon lives in the <dt>, placed against the tile.
-    <div className="relative flex min-w-fit flex-1 basis-32 flex-col rounded-md border border-border-subtle py-2.5 pr-3 pl-14">
-      {/* The label comes first for screen readers ("Members, 4") and shows under the figure. */}
-      <dt className="order-2 text-xs text-text-secondary">
-        <span
-          aria-hidden="true"
-          className="absolute top-1/2 left-3 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-md bg-accent-subtle text-accent"
-        >
-          <Icon className="size-4" />
-        </span>
-        {label}
-      </dt>
-      <dd className="order-1 text-base font-bold">{children}</dd>
-    </div>
   );
 }
 

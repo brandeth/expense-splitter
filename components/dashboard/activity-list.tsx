@@ -46,7 +46,8 @@ export function ActivityList({
   return (
     <ul className="divide-y divide-border-subtle">
       {items.map((item) => (
-        <li key={`${item.kind}-${item.id}`}>
+        // py-1 keeps the row's hover highlight off the dividers above and below.
+        <li key={`${item.kind}-${item.id}`} className="py-1">
           {item.kind === "expense" ? (
             <ExpenseRow expense={item.expense} group={item.group} userId={userId} now={now} showGroup={showGroup} compact={compact} />
           ) : (
@@ -59,7 +60,7 @@ export function ActivityList({
 }
 
 const summaryStyles =
-  "flex cursor-pointer list-none items-center gap-3 rounded-md px-2 py-3 transition-colors hover:bg-bg-tertiary " +
+  "flex cursor-pointer list-none items-center gap-3 rounded-md px-2 py-2.5 transition-colors hover:bg-bg-tertiary " +
   "[&::-webkit-details-marker]:hidden sm:px-3";
 
 /**
@@ -102,7 +103,7 @@ function RateLine({ from, to, rate }: { from: string; to: string; rate: number }
 
 function panelStyles(compact: boolean) {
   return cn(
-    "mb-3 rounded-md border border-border-subtle bg-bg-secondary px-4 py-3 text-sm",
+    "mt-1 mb-2 rounded-md border border-border-subtle bg-bg-secondary px-4 py-3 text-sm",
     compact ? "mx-2" : "ml-12 sm:ml-14",
   );
 }
