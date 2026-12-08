@@ -12,7 +12,7 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 | # | Phase | Status |
 |---|-------|--------|
 | 0 | Decisions and project setup | In progress |
-| 1 | Design system and app shell | Not started |
+| 1 | Design system and app shell | Done |
 | 2 | Domain engine | Not started |
 | 3 | Data layer and authentication | Not started |
 | 4 | Groups and group dashboard | Not started |
@@ -51,14 +51,15 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 **Goal:** the brand kit wired into the app, with a responsive shell to build features inside.
 **Spec:** `guidance/brand-kit.md`, `starter/`, `guidance/accessibility.md`, `guidance/patterns.md` (navigation)
 
-- [ ] Move `tokens.css` and the Tailwind theme mapping into the app's global styles. Remove the template colors.
-- [ ] Load Manrope and IBM Plex Mono with `next/font`, and point `--font-sans` / `--font-mono` at them. Remove Geist.
-- [ ] Theme: follow the OS setting, add a light/dark/system toggle that saves the choice, and set `data-theme` from an inline `<head>` script so there's no flash
-- [ ] UI primitives: Button, IconButton, Input, Select, Dialog/Sheet, Avatar (initials on `avatarColor`), Amount (mono, tabular-nums), Badge, Skeleton, Toast/live region
-- [ ] Install Lucide, and set the icon stroke to 1.5-1.8
-- [ ] App shell: group sidebar on desktop, bottom nav or menu on mobile, skip link, landmarks, `aria-current`
-- [ ] Custom SVG favicon, and per-page titles
-- [ ] Replace the template `app/page.tsx` with a placeholder
+- [x] Move `tokens.css` and the Tailwind theme mapping into the app's global styles. Remove the template colors.
+- [x] Load Manrope and IBM Plex Mono with `next/font`, and point `--font-sans` / `--font-mono` at them. Remove Geist.
+- [x] Theme: follow the OS setting, add a light/dark/system toggle that saves the choice, and set `data-theme` from an inline `<head>` script so there's no flash
+- [x] UI primitives: Button, IconButton, Input, Select, Dialog/Sheet, Avatar (initials on `avatarColor`), Amount (mono, tabular-nums), Badge, Skeleton, Toast/live region
+- [x] Install Lucide, and set the icon stroke to 1.5-1.8
+- [x] App shell: group sidebar on desktop, menu drawer on mobile, skip link, landmarks, `aria-current`
+- [x] Custom SVG favicon, and per-page titles
+- [x] Replace the template `app/page.tsx` with a placeholder
+- [x] Dev-only primitives gallery at `/dev/ui` (404 in production)
 
 **Done when:** the shell renders in both themes with no theme flash, keyboard focus is visible everywhere, and nothing scrolls horizontally from 320px up.
 
@@ -67,8 +68,9 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 **Goal:** all money logic as pure, tested TypeScript, independent of UI and storage.
 **Spec:** `data/README.md` (types and edge cases), `spec/core-requirements.md` (features 3-7), `spec/technical-requirements.md` (balance calculation)
 
-- [ ] Copy `sample-groups.json` into the app (for example `data/`) so tests and the guest seed don't depend on `design-reference/`
-- [ ] Domain types (Group, Member, Expense, Split, Settlement), based on `data/README.md`
+- [x] Copy `sample-groups.json` into the app (`data/`) so tests and the guest seed don't depend on `design-reference/`
+- [x] Domain types (Group, Member, Expense, Split, Settlement), based on `data/README.md` (`lib/domain/types.ts`)
+- [x] Minor-unit currency formatting (`lib/money/format.ts`), built for the Amount component
 - [ ] Money helpers: integer minor units, per-currency decimals (JPY 0), conversion with a stored rate, `Intl.NumberFormat` formatting for the 10 required currencies
 - [ ] Split calculators: equal (with exclusions), exact, percentage, shares, with deterministic remainder distribution
 - [ ] Split validation with plain-language errors ("Percentages must add up to 100%. Currently: 95%")

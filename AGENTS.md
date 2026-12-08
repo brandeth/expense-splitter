@@ -2,7 +2,7 @@
 
 Expense Splitter is a [Frontend Mentor](https://www.frontendmentor.io) **Product Challenge**: a group expense-splitting app (groups, flexible splits, multi-currency, balances and settlements) built from a written spec, with no Figma file. It is a multi-session build. Act as a collaborative builder, not a mentor.
 
-**Status:** fresh `create-next-app` scaffold. No product code yet. `app/` still holds the template page, Geist fonts and default colors. The phased build plan is in [`ROADMAP.md`](ROADMAP.md). Phase 0 is in progress: full-stack with Supabase is decided, and Vitest and `.env.example` are set up.
+**Status:** Phase 1 (design system and app shell) is done. Phase 0 still has the hosting, Supabase project, currency API and rounding-rule items open. The app shell reads the sample groups directly until the data-access layer lands in Phase 3. The phased build plan is in [`ROADMAP.md`](ROADMAP.md).
 
 ## Reference material: `design-reference/`
 
@@ -102,9 +102,24 @@ These rules come from the spec and the sample data. Getting them wrong produces 
 - **Color:** a single electric-blue accent. `--color-owe` (rose) and `--color-owed` (mint) are for balance direction only, and must always be paired with a sign, icon or text label. Member `avatarColor` is the one place where color pops.
 - **Theme:** light by default, dark from `prefers-color-scheme` or `data-theme="dark"` on `<html>`. A manual choice wins. Set `data-theme` from an inline `<head>` script to avoid a flash of the wrong theme.
 - **Structure:** hairline borders over shadows. Shadows only on floating surfaces (dropdowns, modals, the settle-up dialog). Tight radii (0.25-0.875rem).
-- **Icons:** Lucide, stroke 1.5-1.8px.
+- **Icons:** Lucide, stroke 1.75 set once by `LucideProvider` in `components/providers.tsx`. Decorative icons get `aria-hidden`; icon-only buttons use `IconButton`, which requires a `label`.
 - **Layout tokens:** sidebar 16rem, content max 42rem, detail pane 22rem, page max 80rem.
 - **Accessibility:** WCAG AA in both themes, visible `:focus-visible`, focus trapped in dialogs, `aria-live` for balance updates and settlement confirmations, natural-language `aria-label`s for amounts, 44px touch targets, `prefers-reduced-motion`.
+
+## Code conventions
+
+- **Where things live:** routes in `app/` (the signed-in or guest app sits in the `(app)` route group, which renders `AppShell`); UI primitives in `components/ui/`; shell in `components/shell/`; pure logic in `lib/` (`lib/domain/`, `lib/money/`); seed data in `data/`. Add every new primitive to the dev-only gallery at `/dev/ui`.
+- **Colors:** Tailwind's default palette is removed, so only token utilities exist (`bg-surface`, `text-text-secondary`, `border-border`, `text-owe` ...). Tokens live in `app/styles/tokens.css` and switch themes by themselves, so never use the `dark:` variant.
+- **Contrast rules** (measured against the tokens; some are stricter than the brand kit implies):
+  - Text on the accent uses `text-bg-primary`, not white. White on the dark-theme accent is only about 3.2:1.
+  - In light mode, owe/owed/success text on the `*-subtle` tints is about 4.3:1, so put only large figures (about 18.66px bold or 24px) on tints. Small text and badges go on the plain background.
+  - Light-mode `--color-warning` is about 3.7:1 on white, so don't use it for small text. Use it for borders and icons.
+  - `text-text-tertiary` fails AA on `bg-bg-tertiary`, so don't use them together.
+- **Money:** every figure goes through `<Amount>` (integer minor units, mono, tabular) or at least the `figures` utility. `variant="balance"` adds the sign and color for owe/owed.
+- **Dialogs:** use `<Dialog>` (native `<dialog>`: focus trap, Escape, focus return). Put `autoFocus` on the first field in a form dialog; otherwise focus lands on the Close button.
+- **Cache Components:** a page whose content depends on `params` renders it inside `<Suspense>`, because IDs not returned by `generateStaticParams` resolve at request time. The same applies to any client component that reads the pathname (see `components/shell/sidebar.tsx`).
+- **Typed routes:** `PageProps<"/route">` and `LayoutProps` are generated. After adding a route, run `npx next typegen` (or `next dev`) before `tsc`.
+- **Dev server for previews:** `.claude/launch.json` defines `next-dev` (`npm run dev` on port 3000).
 
 ## Guest experience
 

@@ -1,0 +1,94 @@
+"use client";
+
+import { useEffect, useId, useRef } from "react";
+import { X } from "lucide-react";
+import { cn } from "@/lib/cn";
+import { IconButton } from "./button";
+
+export type DialogProps = {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  description?: string;
+  /**
+   * center: a centered modal on every screen size.
+   * sheet: slides up from the bottom on small screens, centered from `sm` up.
+   * drawer: full-height panel from the left (mobile navigation).
+   */
+  variant?: "center" | "sheet" | "drawer";
+  /** Hide the visible title (it stays the accessible name). */
+  hideTitle?: boolean;
+  className?: string;
+  children: React.ReactNode;
+};
+
+const variants = {
+  center: "m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md rounded-xl bg-surface",
+  sheet:
+    "mx-0 mt-auto mb-0 max-h-[calc(100dvh-2rem)] w-full max-w-none rounded-t-xl bg-surface " +
+    "sm:m-auto sm:w-[calc(100%-2rem)] sm:max-w-md sm:rounded-xl",
+  drawer: "m-0 h-dvh max-h-dvh w-[min(20rem,calc(100%-3rem))] rounded-r-xl bg-bg-secondary",
+} as const;
+
+/**
+ * Modal dialog on the native <dialog> element: focus is trapped while open,
+ * Escape closes it, and focus returns to the trigger on close.
+ */
+export function Dialog({
+  open,
+  onClose,
+  title,
+  description,
+  variant = "center",
+  hideTitle = false,
+  className,
+  children,
+}: DialogProps) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      aria-describedby={description ? descriptionId : undefined}
+      onClose={onClose}
+      // A click on the backdrop lands on the <dialog> element itself.
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+      className={cn(
+        "border border-border p-0 text-text-primary shadow-lg",
+        variants[variant],
+        className,
+      )}
+    >
+      <div className="flex h-full flex-col">
+        <div className={cn("flex items-start gap-4 px-5 pt-5", hideTitle && "justify-end")}>
+          <div className={cn("min-w-0 flex-1", hideTitle && "sr-only")}>
+            <h2 id={titleId} className="text-lg font-semibold">
+              {title}
+            </h2>
+            {description && (
+              <p id={descriptionId} className="mt-1 text-sm text-text-secondary">
+                {description}
+              </p>
+            )}
+          </div>
+          <IconButton label="Close" onClick={onClose} className="-mt-1 -mr-2">
+            <X aria-hidden="true" />
+          </IconButton>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-5">{children}</div>
+      </div>
+    </dialog>
+  );
+}
