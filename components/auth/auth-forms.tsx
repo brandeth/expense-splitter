@@ -1,0 +1,156 @@
+"use client";
+
+import { useActionState } from "react";
+import { useFormStatus } from "react-dom";
+import { CircleAlert, MailCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { TextField } from "@/components/ui/field";
+import {
+  requestPasswordReset,
+  signIn,
+  signUp,
+  updatePassword,
+  type AuthFormState,
+} from "@/lib/auth/actions";
+import { MIN_PASSWORD_LENGTH } from "@/lib/auth/validation";
+
+const initialState: AuthFormState = {};
+
+function SubmitButton({ children, pendingLabel }: { children: React.ReactNode; pendingLabel: string }) {
+  const { pending } = useFormStatus();
+  return (
+    <Button type="submit" className="w-full" disabled={pending} aria-disabled={pending}>
+      {pending ? pendingLabel : children}
+    </Button>
+  );
+}
+
+function FormError({ message }: { message?: string }) {
+  if (!message) return null;
+  return (
+    <p role="alert" className="flex items-start gap-2 rounded-md border border-error px-3 py-2.5 text-sm text-error">
+      <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+      {message}
+    </p>
+  );
+}
+
+function SuccessMessage({ message }: { message: string }) {
+  return (
+    <div role="status" className="flex items-start gap-3 rounded-md border border-border bg-surface px-4 py-4 text-sm">
+      <MailCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-accent" />
+      <p>{message}</p>
+    </div>
+  );
+}
+
+export function SignInForm({ next, notice }: { next?: string; notice?: string }) {
+  const [state, action] = useActionState(signIn, initialState);
+  return (
+    <form action={action} noValidate className="flex flex-col gap-4">
+      <FormError message={state.error ?? notice} />
+      {next && <input type="hidden" name="next" value={next} />}
+      <TextField
+        label="Email"
+        name="email"
+        type="email"
+        autoComplete="email"
+        required
+        autoFocus
+        defaultValue={state.values?.email}
+        error={state.fieldErrors?.email}
+      />
+      <TextField
+        label="Password"
+        name="password"
+        type="password"
+        autoComplete="current-password"
+        required
+        error={state.fieldErrors?.password}
+      />
+      <SubmitButton pendingLabel="Signing in…">Sign in</SubmitButton>
+    </form>
+  );
+}
+
+export function SignUpForm() {
+  const [state, action] = useActionState(signUp, initialState);
+  if (state.message) return <SuccessMessage message={state.message} />;
+  return (
+    <form action={action} noValidate className="flex flex-col gap-4">
+      <FormError message={state.error} />
+      <TextField
+        label="Your name"
+        name="displayName"
+        autoComplete="name"
+        required
+        autoFocus
+        hint="Shown to people in your groups."
+        defaultValue={state.values?.displayName}
+        error={state.fieldErrors?.displayName}
+      />
+      <TextField
+        label="Email"
+        name="email"
+        type="email"
+        autoComplete="email"
+        required
+        defaultValue={state.values?.email}
+        error={state.fieldErrors?.email}
+      />
+      <TextField
+        label="Password"
+        name="password"
+        type="password"
+        autoComplete="new-password"
+        required
+        minLength={MIN_PASSWORD_LENGTH}
+        hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
+        error={state.fieldErrors?.password}
+      />
+      <SubmitButton pendingLabel="Creating account…">Create account</SubmitButton>
+    </form>
+  );
+}
+
+export function ForgotPasswordForm() {
+  const [state, action] = useActionState(requestPasswordReset, initialState);
+  if (state.message) return <SuccessMessage message={state.message} />;
+  return (
+    <form action={action} noValidate className="flex flex-col gap-4">
+      <FormError message={state.error} />
+      <TextField
+        label="Email"
+        name="email"
+        type="email"
+        autoComplete="email"
+        required
+        autoFocus
+        defaultValue={state.values?.email}
+        error={state.fieldErrors?.email}
+      />
+      <SubmitButton pendingLabel="Sending link…">Send reset link</SubmitButton>
+    </form>
+  );
+}
+
+export function ResetPasswordForm() {
+  const [state, action] = useActionState(updatePassword, initialState);
+  return (
+    <form action={action} noValidate className="flex flex-col gap-4">
+      <FormError message={state.error} />
+      <TextField
+        label="New password"
+        name="password"
+        type="password"
+        autoComplete="new-password"
+        required
+        autoFocus
+        minLength={MIN_PASSWORD_LENGTH}
+        hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
+        error={state.fieldErrors?.password}
+      />
+      <SubmitButton pendingLabel="Saving…">Save new password</SubmitButton>
+    </form>
+  );
+}

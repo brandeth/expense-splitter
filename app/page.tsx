@@ -1,14 +1,17 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { Brand } from "@/components/shell/brand";
+import { GuestButton } from "@/components/auth/guest-button";
 import { buttonStyles } from "@/components/ui/button";
 
 // Placeholder until the landing page is built in Phase 9.
 export default function Home() {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="mx-auto flex w-full max-w-page items-center px-4 py-5 sm:px-6 lg:px-8">
+      <header className="mx-auto flex w-full max-w-page items-center justify-between px-4 py-5 sm:px-6 lg:px-8">
         <Brand />
+        <Link href="/sign-in" className={buttonStyles({ variant: "ghost" })}>
+          Sign in
+        </Link>
       </header>
       <main id="main" tabIndex={-1} className="flex flex-1 items-center focus:outline-none">
         <div className="mx-auto w-full max-w-page px-4 py-16 sm:px-6 lg:px-8">
@@ -18,10 +21,12 @@ export default function Home() {
           <p className="mt-4 max-w-xl text-lg text-text-secondary">
             Log who paid for what, split it any way you like, in any currency, and see exactly who owes whom.
           </p>
-          <Link href="/groups" className={buttonStyles({ className: "mt-8" })}>
-            Explore the demo
-            <ArrowRight aria-hidden="true" />
-          </Link>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <GuestButton />
+            <Link href="/sign-up" className={buttonStyles({ variant: "secondary" })}>
+              Create an account
+            </Link>
+          </div>
         </div>
       </main>
     </div>

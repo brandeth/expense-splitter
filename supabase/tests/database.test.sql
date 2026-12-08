@@ -1,0 +1,99 @@
+-- Database tests: Row Level Security, the split-total constraint and the
+-- import function. Run with `npx supabase test db` against the local stack.
+begin;
+create extension if not exists pgtap with schema extensions;
+
+select plan(14);
+
+-- Two accounts and a guest.
+insert into auth.users (id, aud, role, email, is_anonymous)
+values
+  ('a0000000-0000-4000-8000-00000000000a', 'authenticated', 'authenticated', 'ana@test.local', false),
+  ('b0000000-0000-4000-8000-00000000000b', 'authenticated', 'authenticated', 'ben@test.local', false),
+  ('c0000000-0000-4000-8000-00000000000c', 'authenticated', 'authenticated', null, true);
+
+select is(
+  (select count(*)::int from public.profiles where id in (
+    'a0000000-0000-4000-8000-00000000000a', 'b0000000-0000-4000-8000-00000000000b', 'c0000000-0000-4000-8000-00000000000c')),
+  3, 'a profile is created for every new user');
+
+-- Ana imports a group with one expense split between her and a name-only member.
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub": "a0000000-0000-4000-8000-00000000000a", "role": "authenticated"}', true);
+
+select is(
+  (select count(*)::int from public.import_groups('{
+    "groups": [{"id": "10000000-0000-4000-8000-000000000001", "name": "Trip", "description": "", "currency": "USD", "created_at": "2024-03-15T09:00:00Z"}],
+    "members": [
+      {"id": "20000000-0000-4000-8000-000000000001", "group_id": "10000000-0000-4000-8000-000000000001", "user_id": "a0000000-0000-4000-8000-00000000000a", "name": "Ana", "email": "ana@test.local", "avatar_color": "#6366F1", "position": 0},
+      {"id": "20000000-0000-4000-8000-000000000002", "group_id": "10000000-0000-4000-8000-000000000001", "user_id": null, "name": "Dev", "email": null, "avatar_color": "#14B8A6", "position": 1}
+    ],
+    "expenses": [{"id": "30000000-0000-4000-8000-000000000001", "group_id": "10000000-0000-4000-8000-000000000001", "description": "Dinner", "amount": 2450, "currency": "USD", "exchange_rate": 1, "paid_by": "20000000-0000-4000-8000-000000000001", "split_type": "equal", "spent_at": "2024-03-16T19:00:00Z", "category": "Food & Drink", "notes": null, "recurring": null}],
+    "splits": [
+      {"group_id": "10000000-0000-4000-8000-000000000001", "expense_id": "30000000-0000-4000-8000-000000000001", "member_id": "20000000-0000-4000-8000-000000000001", "amount": 1225, "shares": null, "percentage": null},
+      {"group_id": "10000000-0000-4000-8000-000000000001", "expense_id": "30000000-0000-4000-8000-000000000001", "member_id": "20000000-0000-4000-8000-000000000002", "amount": 1225, "shares": null, "percentage": null}
+    ],
+    "settlements": []
+  }'::jsonb)),
+  1, 'import_groups returns the new group id');
+
+select is((select created_by from public.groups where id = '10000000-0000-4000-8000-000000000001'),
+  'a0000000-0000-4000-8000-00000000000a'::uuid, 'imported groups belong to the caller');
+select is((select count(*)::int from public.expense_splits), 2, 'Ana sees her splits');
+
+-- Splits that don't add up are rejected when the transaction commits.
+savepoint bad_split;
+select throws_ok(
+  $$
+    insert into public.expenses (id, group_id, description, amount, currency, exchange_rate, paid_by, split_type, category)
+    values ('30000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001', 'Taxi', 1000, 'USD', 1,
+      '20000000-0000-4000-8000-000000000001', 'exact', 'Transport');
+    insert into public.expense_splits (group_id, expense_id, member_id, amount)
+    values ('10000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000001', 900);
+    set constraints all immediate;
+  $$,
+  '23514', null, 'an expense whose splits miss its amount is rejected');
+rollback to savepoint bad_split;
+
+-- A payer from another group is rejected by the composite foreign key.
+select throws_ok(
+  $$
+    insert into public.groups (id, name, currency) values ('10000000-0000-4000-8000-000000000002', 'Other', 'EUR');
+    insert into public.group_members (id, group_id, name, avatar_color, position)
+    values ('20000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000002', 'Zed', '#000000', 0);
+    insert into public.settlements (group_id, from_member, to_member, amount, currency, exchange_rate)
+    values ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000003', 100, 'USD', 1);
+  $$,
+  '23503', null, 'members from another group cannot appear in a settlement');
+
+-- Ana cannot link another account to a member.
+select throws_ok(
+  $$
+    insert into public.group_members (group_id, user_id, name, avatar_color, position)
+    values ('10000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-00000000000b', 'Ben', '#F59E0B', 2)
+  $$,
+  '42501', null, 'members cannot be linked to someone else''s account');
+
+-- Ben sees nothing of Ana's and can't write into her group.
+select set_config('request.jwt.claims', '{"sub": "b0000000-0000-4000-8000-00000000000b", "role": "authenticated"}', true);
+
+select is((select count(*)::int from public.groups), 0, 'Ben sees no groups');
+select is((select count(*)::int from public.group_members), 0, 'Ben sees no members');
+select is((select count(*)::int from public.expenses), 0, 'Ben sees no expenses');
+select is((select count(*)::int from public.expense_splits), 0, 'Ben sees no splits');
+select is((select count(*)::int from public.profiles), 1, 'Ben sees only his own profile');
+
+select throws_ok(
+  $$
+    insert into public.group_members (group_id, user_id, name, avatar_color, position)
+    values ('10000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-00000000000b', 'Ben', '#F59E0B', 2)
+  $$,
+  '42501', null, 'Ben cannot add himself to Ana''s group');
+
+-- Signed-out visitors (anon role) see nothing.
+reset role;
+set local role anon;
+select is((select count(*)::int from public.groups), 0, 'anonymous requests see no groups');
+
+select * from finish();
+rollback;

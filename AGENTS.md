@@ -2,7 +2,7 @@
 
 Expense Splitter is a [Frontend Mentor](https://www.frontendmentor.io) **Product Challenge**: a group expense-splitting app (groups, flexible splits, multi-currency, balances and settlements) built from a written spec, with no Figma file. It is a multi-session build. Act as a collaborative builder, not a mentor.
 
-**Status:** Phases 1 (design system and app shell) and 2 (domain engine) are done. Phase 0 still has the hosting, Supabase project and currency API items open. The app shell reads the sample groups directly until the data-access layer lands in Phase 3. The phased build plan is in [`ROADMAP.md`](ROADMAP.md).
+**Status:** Phases 1 (design system and app shell), 2 (domain engine) and 3 (data layer and authentication) are done. Phase 0 still has the hosting, hosted Supabase project and currency API items open; development runs against the local Supabase stack. The phased build plan is in [`ROADMAP.md`](ROADMAP.md).
 
 ## Reference material: `design-reference/`
 
@@ -33,6 +33,8 @@ The challenge brief lives in `design-reference/`. Read the relevant file before 
 - **Path:** full-stack (real database, auth, guest mode)
 - **Database and auth:** Supabase (Postgres + Supabase Auth). Protect every table with Row Level Security. The secret key is server-only.
 - **Rounding rule:** each share gets the floor of its exact amount, and leftover cents go one at a time to the largest fractional remainders, ties in group member order. For equal splits that means the first members in member order get the extra cent. This reproduces every split in the sample data. Implemented in `lib/money/allocate.ts`.
+- **Guest mode uses Supabase anonymous sign-ins.** "Try as Guest" (a form post) and `GET /guest` create an anonymous user and copy the sample groups into the database with `import_groups`, linking the guest to the first member of each group (Alex, Riley, Mia, Olivia, Jake). Guests and accounts share one schema, one data layer and the same RLS policies. A pg_cron job deletes guests older than 24 hours, cascading to their groups.
+- **Multi-table writes go through Postgres functions** so they are atomic (`import_groups` now; expense and settlement writes later). A deferred constraint trigger rejects any transaction that leaves an expense's splits not summing to its amount.
 - **Settle-up suggestions come from net balances**, not from direct pairwise debts: the member who owes most pays the member owed most, repeated until everyone is at zero (`suggestSettlements`). Direct debts (`computeDirectDebts`) are only for explaining where a balance comes from. The sample data needs this: Sarah's Birthday Present nets to one debt, Chloe owes Ben $14.37, but its direct debts include "Olivia owes Marcus $35.62" although both are at $0.
 
 **Still open: ask before choosing.** Don't pick one silently. Ask, then record the answer here and in `README.md`.
@@ -109,7 +111,10 @@ These rules come from the spec and the sample data. Getting them wrong produces 
 
 ## Code conventions
 
-- **Where things live:** routes in `app/` (the signed-in or guest app sits in the `(app)` route group, which renders `AppShell`); UI primitives in `components/ui/`; shell in `components/shell/`; seed data in `data/`. Add every new primitive to the dev-only gallery at `/dev/ui`.
+- **Where things live:** routes in `app/` (the signed-in or guest app sits in the `(app)` route group, which renders `AppShell`; sign-in, sign-up and password pages in `(auth)`; `auth/confirm` and `guest` are route handlers); UI primitives in `components/ui/`; shell in `components/shell/`; auth forms in `components/auth/`; seed data in `data/`. Add every new primitive to the dev-only gallery at `/dev/ui`.
+- **Data access:** pages and actions read and write through `lib/data/` (server-only: `auth.ts` with `getCurrentUser`/`requireUser`, `groups.ts` with `listGroups`/`getGroup`/`importGroups`, `guest.ts`), never through a raw Supabase client in a component. Row-to-domain conversion lives in `lib/data/mappers.ts` (pure, tested). Reads are wrapped in React `cache()` so the sidebar, page and metadata share one query per request. Server actions re-check the user; RLS is the backstop, not the only check.
+- **Supabase clients:** `lib/supabase/server.ts` (per request, uses `cookies()`), `client.ts` (browser), `proxy.ts` (session refresh and route guards, called from the root `proxy.ts`). Verify the user with `getClaims()`, never `getSession()`. Never use the secret key in request code.
+- **Schema changes:** add a migration in `supabase/migrations/`, run `npm run db:reset`, regenerate types with `npm run db:types`, and extend `supabase/tests/database.test.sql` (`npm run db:test`) when policies or constraints change. Money columns are `bigint` minor units; rates are `numeric`.
 - **Money logic is pure and tested:** `lib/money/` (`units.ts` minor units, conversion and `parseAmount`; `allocate.ts` the rounding rule; `format.ts`; `currencies.ts`) and `lib/domain/` (`types.ts`; `splits.ts` with `computeSplit`; `balances.ts` with `computeBalances`, `suggestSettlements`, `computeDirectDebts`, `summarizeGroup`, `summarizeMember`, `validateSettlement`). All amounts are integer minor units; `lib/sample-data.ts` converts the JSON's major units on load. UI and data code call these, never re-implement the math. Any change here needs a test.
 - **Colors:** Tailwind's default palette is removed, so only token utilities exist (`bg-surface`, `text-text-secondary`, `border-border`, `text-owe` ...). Tokens live in `app/styles/tokens.css` and switch themes by themselves, so never use the `dark:` variant.
 - **Contrast rules** (measured against the tokens; some are stricter than the brand kit implies):
@@ -119,22 +124,25 @@ These rules come from the spec and the sample data. Getting them wrong produces 
   - `text-text-tertiary` fails AA on `bg-bg-tertiary`, so don't use them together.
 - **Money:** every figure goes through `<Amount>` (integer minor units, mono, tabular) or at least the `figures` utility. `variant="balance"` adds the sign and color for owe/owed.
 - **Dialogs:** use `<Dialog>` (native `<dialog>`: focus trap, Escape, focus return). Put `autoFocus` on the first field in a form dialog; otherwise focus lands on the Close button.
-- **Cache Components:** a page whose content depends on `params` renders it inside `<Suspense>`, because IDs not returned by `generateStaticParams` resolve at request time. The same applies to any client component that reads the pathname (see `components/shell/sidebar.tsx`).
+- **Cache Components:** a page whose content depends on `params` renders it inside `<Suspense>`, because IDs not returned by `generateStaticParams` resolve at request time. The same applies to any client component that reads the pathname (see `components/shell/sidebar.tsx`). Anything that reads the session (every `lib/data` call) must also render inside `<Suspense>`: call it from the component inside the boundary, not from the layout or page body, or the prerender flags it. Group ids are per-user, so `/groups/[groupId]` returns a placeholder param that renders `notFound()`.
+- **Partial Prefetching and the clock:** `cookies()` can resolve during a runtime prefetch, where `Date.now()` is an error. Supabase's auth client reads the clock, so `createClient()` in `lib/supabase/server.ts` calls `await io()` after `cookies()`. Keep that line.
 - **Typed routes:** `PageProps<"/route">` and `LayoutProps` are generated. After adding a route, run `npx next typegen` (or `next dev`) before `tsc`.
-- **Dev server for previews:** `.claude/launch.json` defines `next-dev` (`npm run dev` on port 3000).
+- **Dev server for previews:** `.claude/launch.json` defines `next-dev` (`npm run dev` on port 3000). It needs the local Supabase stack running (`npm run db:start`, Docker required).
+- **Local Supabase:** the stack uses ports 554xx (API 55421, database 55422, Studio 55423, Mailpit 55424) because another local project holds the default 543xx ports. Don't stop other projects' containers. Auth emails (confirmation, password reset) land in Mailpit at http://127.0.0.1:55424. The local test account is in `supabase/seed.sql`.
 
 ## Guest experience
 
-Guests click "Try as Guest" and land on a dashboard seeded from `sample-groups.json`. The data is session-scoped, every feature is explorable, and sign-up prompts are gentle with no gating. The submitted live URL points at the guest route (for example `/guest`). The 5 groups are Trip to Japan (mixed USD/JPY/EUR), Apartment 4B (recurring, unequal rent), Office Lunch Crew, Sarah's Birthday Present (nearly settled) and Camping Weekend (5 members, name-only member).
+Guests click "Try as Guest" and land on a dashboard seeded from `sample-groups.json`. Each guest is an anonymous Supabase user with their own copy of the sample groups, deleted after 24 hours. Every feature is explorable, and sign-up prompts are gentle with no gating. The submitted live URL points at the guest route (for example `/guest`). The 5 groups are Trip to Japan (mixed USD/JPY/EUR), Apartment 4B (recurring, unequal rent), Office Lunch Crew, Sarah's Birthday Present (nearly settled) and Camping Weekend (5 members, name-only member).
 
 ## Stack as it stands
 
 - Node.js 26 LTS (`.nvmrc`), with `@types/node` 26 to match.
 - Next.js 16.5.1 (App Router) with React 19.3 and TypeScript. `next.config.ts` enables `cacheComponents`, `partialPrefetching` and `experimental.agentFeedback`. Read the bundled docs before using caching or prefetching APIs (see below).
 - Tailwind CSS 4.3 is loaded through the `@tailwindcss/turbopack` loader rule in `next.config.ts`, not PostCSS.
-- Scripts: `npm run dev`, `npm run build`, `npm run start`, `npm run lint`, `npm test` (Vitest 5, single run), `npm run test:watch`.
+- Scripts: `npm run dev`, `npm run build`, `npm run start`, `npm run lint`, `npm test` (Vitest 5, single run), `npm run test:watch`, and for the local database `npm run db:start`, `db:stop`, `db:reset` (migrations + seed), `db:test` (pgTAP), `db:types` (regenerates `lib/supabase/database.types.ts`).
+- Supabase: `@supabase/ssr` 0.12 and `@supabase/supabase-js` 2.120, with the `supabase` CLI 3.5 as a dev dependency (`npx supabase ...`). Config in `supabase/config.jsonc`.
 - Tests: Vitest in a Node environment (`vitest.config.mts`), with `@/` resolved by Vite's built-in `resolve.tsconfigPaths`. Test files are `*.test.ts(x)` next to the code. Add jsdom and React Testing Library when component tests are needed.
-- Environment: copy `.env.example` to `.env.local`. Only `NEXT_PUBLIC_*` values reach the browser. `SUPABASE_SECRET_KEY` and `CURRENCY_API_KEY` stay server-side.
+- Environment: copy `.env.example` to `.env.local`. For local development the Supabase values come from `npx supabase status`. Only `NEXT_PUBLIC_*` values reach the browser. `SUPABASE_SECRET_KEY` and `CURRENCY_API_KEY` stay server-side.
 
 ## Repo hygiene
 

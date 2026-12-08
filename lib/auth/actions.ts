@@ -1,0 +1,152 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import type { AuthError } from "@supabase/supabase-js";
+import { startGuestSession } from "@/lib/data/guest";
+import { siteUrl } from "@/lib/supabase/env";
+import { createClient } from "@/lib/supabase/server";
+import { safeNextPath } from "./redirect";
+import {
+  textField,
+  validateDisplayName,
+  validateEmail,
+  validateNewPassword,
+  type FieldErrors,
+} from "./validation";
+
+export type AuthFormState = {
+  /** Problem with the whole form, shown above the fields. */
+  error?: string;
+  fieldErrors?: FieldErrors;
+  /** Success message for flows that end in "check your email". */
+  message?: string;
+  /** Values to put back in the fields (never the password). */
+  values?: { email?: string; displayName?: string };
+};
+
+function friendlyError(error: AuthError): string {
+  switch (error.code) {
+    case "invalid_credentials":
+      return "That email and password don't match an account.";
+    case "email_not_confirmed":
+      return "Confirm your email address first: check your inbox for the link.";
+    case "user_already_exists":
+    case "email_exists":
+      return "There's already an account with this email. Sign in instead.";
+    case "weak_password":
+      return "Choose a stronger password.";
+    case "over_request_rate_limit":
+    case "over_email_send_rate_limit":
+      return "Too many attempts. Wait a minute and try again.";
+    case "same_password":
+      return "Choose a password you haven't used here before.";
+    default:
+      return "Something went wrong. Please try again.";
+  }
+}
+
+export async function signIn(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const email = textField(formData, "email");
+  const password = formData.get("password");
+  const values = { email };
+
+  const fieldErrors: FieldErrors = {
+    email: validateEmail(email),
+    password: typeof password === "string" && password ? undefined : "Enter your password.",
+  };
+  if (fieldErrors.email || fieldErrors.password) return { fieldErrors, values };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword({ email, password: password as string });
+  if (error) return { error: friendlyError(error), values };
+
+  // Drop anything the client router cached for the previous session.
+  revalidatePath("/", "layout");
+  redirect(safeNextPath(formData.get("next")));
+}
+
+export async function signUp(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const displayName = textField(formData, "displayName");
+  const email = textField(formData, "email");
+  const password = formData.get("password");
+  const values = { email, displayName };
+
+  const fieldErrors: FieldErrors = {
+    displayName: validateDisplayName(displayName),
+    email: validateEmail(email),
+    password: validateNewPassword(typeof password === "string" ? password : ""),
+  };
+  if (fieldErrors.displayName || fieldErrors.email || fieldErrors.password) return { fieldErrors, values };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password: password as string,
+    options: {
+      data: { display_name: displayName },
+      emailRedirectTo: `${siteUrl()}/auth/confirm?next=/groups`,
+    },
+  });
+  if (error) return { error: friendlyError(error), values };
+
+  // With email confirmation on, there's no session until the link is clicked.
+  if (!data.session) {
+    return { message: `We sent a confirmation link to ${email}. Open it to finish creating your account.` };
+  }
+  revalidatePath("/", "layout");
+  redirect("/groups");
+}
+
+export async function requestPasswordReset(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const email = textField(formData, "email");
+  const emailError = validateEmail(email);
+  if (emailError) return { fieldErrors: { email: emailError }, values: { email } };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${siteUrl()}/auth/confirm?next=/reset-password`,
+  });
+  if (error?.code === "over_email_send_rate_limit" || error?.code === "over_request_rate_limit") {
+    return { error: friendlyError(error), values: { email } };
+  }
+
+  // Same answer whether or not the account exists, so this can't be used to find accounts.
+  return { message: `If there's an account for ${email}, we've sent it a link to reset the password.` };
+}
+
+export async function updatePassword(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const password = formData.get("password");
+  const passwordError = validateNewPassword(typeof password === "string" ? password : "");
+  if (passwordError) return { fieldErrors: { password: passwordError } };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password: password as string });
+  if (error) {
+    if (error.code === "session_not_found" || error.code === "no_authorization") {
+      return { error: "This reset link has expired. Ask for a new one." };
+    }
+    return { error: friendlyError(error) };
+  }
+
+  redirect("/groups");
+}
+
+export async function signOut(): Promise<void> {
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  revalidatePath("/", "layout");
+  redirect("/");
+}
+
+/** "Try as Guest": start (or resume) the demo session. */
+export async function tryAsGuest(): Promise<void> {
+  try {
+    await startGuestSession();
+  } catch (error) {
+    console.error(error);
+    redirect("/sign-in?error=guest-unavailable");
+  }
+  revalidatePath("/", "layout");
+  redirect("/groups");
+}

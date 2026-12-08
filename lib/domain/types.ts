@@ -19,6 +19,8 @@ export interface Member {
   email?: string;
   /** Hex color for the avatar circle. */
   avatarColor: string;
+  /** The account linked to this member, if any. Used to tell who "you" are. */
+  userId?: string;
 }
 
 export interface Split {
@@ -39,6 +41,8 @@ export interface Expense {
   currency: CurrencyCode;
   /** Rate from `currency` to the group's default currency, at expense time. */
   exchangeRate: number;
+  /** True when the user typed the rate instead of taking the fetched one. */
+  exchangeRateOverridden?: boolean;
   /** Member id. */
   paidBy: string;
   splitType: SplitType;

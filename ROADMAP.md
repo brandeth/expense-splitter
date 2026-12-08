@@ -14,7 +14,7 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 | 0 | Decisions and project setup | In progress |
 | 1 | Design system and app shell | Done |
 | 2 | Domain engine | Done |
-| 3 | Data layer and authentication | Not started |
+| 3 | Data layer and authentication | Done |
 | 4 | Groups and group dashboard | Not started |
 | 5 | Currency integration | Not started |
 | 6 | Expense entry | Not started |
@@ -39,9 +39,10 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 - [x] Add a root `.env.example` and a `!.env.example` exception in `.gitignore`
 - [x] Add a test runner (Vitest) and a `test` script
 - [x] Target Node.js 26 LTS (`.nvmrc`, `@types/node` 26)
-- [ ] Install Node.js 26 LTS locally, and set Node 26 on the host
+- [x] Install Node.js 26 LTS locally
+- [ ] Set Node 26 on the host
 - [ ] Choose the hosting provider (Vercel fits Next.js best)
-- [ ] Create the Supabase project (save its keys to `.env.local` and later to the host)
+- [ ] Create the hosted Supabase project, link it (`npx supabase link`), push the migrations (`npx supabase db push`), and save its keys to the host. Local development runs on the CLI stack meanwhile.
 - [ ] Push the repo to GitHub, connect it to the host, and deploy the scaffold
 
 **Done when:** decisions are recorded in `AGENTS.md` and `README.md`, `npm test` runs, and a live preview URL exists.
@@ -86,17 +87,17 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 **Goal:** a real database and real accounts, behind one data-access interface that guest mode can also implement.
 **Spec:** `spec/technical-requirements.md` (database, authentication), `spec/core-requirements.md` (10, data persistence)
 
-- [ ] Install `@supabase/supabase-js` and `@supabase/ssr`, with server and browser clients (read the bundled Next.js auth docs first)
-- [ ] Supabase CLI for local development and migrations
-- [ ] Schema: users, preferences, groups, members (name-only allowed), expenses (with stored `exchangeRate` and a user-override flag), splits, settlements, custom categories
-- [ ] Row Level Security policies: members can only see and change their own groups' data
-- [ ] Migrations, plus a seed script that loads `sample-groups.json`
-- [ ] Data-access layer with a database implementation and a session-scoped guest implementation
-- [ ] Auth flows: sign up, sign in, sign out, password reset, a session that survives a browser restart
-- [ ] Protected routes that redirect to sign-in (read the bundled docs on `proxy.ts` first)
-- [ ] Efficient queries: load one group's data without loading every expense
+- [x] Install `@supabase/supabase-js` and `@supabase/ssr`, with server and browser clients (read the bundled Next.js auth docs first)
+- [x] Supabase CLI for local development and migrations (local stack on ports 554xx, `npm run db:*` scripts)
+- [x] Schema: profiles (display name, default currency), groups, members (name-only allowed), expenses (with stored `exchange_rate` and an override flag), splits, settlements, custom categories
+- [x] Row Level Security policies: members can only see and change their own groups' data (pgTAP tests in `supabase/tests/`)
+- [x] Migrations, plus the sample groups loaded through the `import_groups` function (guest demo and "Add example groups"); `seed.sql` adds a local test account
+- [x] Data-access layer (`lib/data/`). Guests are anonymous Supabase users, so one database implementation serves both.
+- [x] Auth flows: sign up, sign in, sign out, password reset, a session that survives a browser restart
+- [x] Protected routes that redirect to sign-in (`proxy.ts`)
+- [x] Efficient queries: the group list is one query with expense counts; a group page loads only that group
 
-**Done when:** a new account can sign in on two browsers and see the same data, protected routes redirect, and the guest store loads all 5 sample groups.
+**Done when:** a new account can sign in on two browsers and see the same data, protected routes redirect, and the guest store loads all 5 sample groups. ✅ Verified locally: a second client sees the same groups, `/groups` redirects to sign-in, and `/guest` opens a session with all 5 groups and 43 expenses.
 
 ## Phase 4: Groups and group dashboard
 
@@ -171,8 +172,10 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 **Goal:** a visitor sees the product working within seconds.
 **Spec:** `spec/core-requirements.md` (11, guest mode), `README.md` (the guest experience)
 
-- [ ] `/guest` route: one click from the landing page into a session seeded with the 5 sample groups
+- [x] `/guest` route: one click from the landing page into a session seeded with the 5 sample groups (built in Phase 3)
 - [ ] Every feature works for guests. Sign-up prompts are gentle and explain what signing up unlocks.
+- [ ] Guest to account: let a guest keep their demo data by adding an email and password to the anonymous user (`updateUser`), instead of starting a new account
+- [ ] Bot protection for guest sign-ins on the hosted project (CAPTCHA or Turnstile), on top of Supabase's anonymous sign-in rate limit
 - [ ] Landing page: hero with the value proposition, 3-4 feature highlights, "Sign Up" and "Try as Guest" CTAs
 - [ ] Landing performance: interactive in under 2 seconds, no heavy assets blocking the first render
 
