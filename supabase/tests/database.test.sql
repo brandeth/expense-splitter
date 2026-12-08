@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(14);
+select plan(24);
 
 -- Two accounts and a guest.
 insert into auth.users (id, aud, role, email, is_anonymous)
@@ -74,6 +74,30 @@ select throws_ok(
   $$,
   '42501', null, 'members cannot be linked to someone else''s account');
 
+-- create_group writes the group and its members together, linking the caller first.
+select ok(
+  public.create_group('Flat', '  Shared flat  ', 'EUR',
+    '[{"name": "Ana", "email": null, "avatar_color": "#6366F1"}, {"name": "Cy", "email": "cy@test.local", "avatar_color": "#F59E0B"}]'::jsonb
+  ) is not null,
+  'create_group returns the new group id');
+select is(
+  (select count(*)::int from public.group_members m join public.groups g on g.id = m.group_id where g.name = 'Flat'),
+  2, 'create_group adds every member');
+select is(
+  (select m.user_id from public.group_members m join public.groups g on g.id = m.group_id where g.name = 'Flat' and m.position = 0),
+  'a0000000-0000-4000-8000-00000000000a'::uuid, 'the first member is linked to the caller');
+select ok(
+  (select m.user_id is null from public.group_members m join public.groups g on g.id = m.group_id where g.name = 'Flat' and m.position = 1),
+  'other members are name-only');
+
+-- The currency is locked once money has been recorded.
+select throws_ok(
+  $$ update public.groups set currency = 'EUR' where id = '10000000-0000-4000-8000-000000000001' $$,
+  '23514', null, 'a group with expenses keeps its currency');
+select lives_ok(
+  $$ update public.groups set currency = 'GBP' where name = 'Flat' $$,
+  'a group without expenses can change currency');
+
 -- Ben sees nothing of Ana's and can't write into her group.
 select set_config('request.jwt.claims', '{"sub": "b0000000-0000-4000-8000-00000000000b", "role": "authenticated"}', true);
 
@@ -94,6 +118,41 @@ select throws_ok(
 reset role;
 set local role anon;
 select is((select count(*)::int from public.groups), 0, 'anonymous requests see no groups');
+
+-- Members can't be hard-deleted on their own (removal is a soft delete).
+select is_empty(
+  $$ delete from public.group_members where id = '20000000-0000-4000-8000-000000000002' returning id $$,
+  'members cannot be deleted directly');
+
+-- Deleting a guest account removes their groups and everything in them.
+reset role;
+insert into auth.users (id, aud, role, is_anonymous)
+values ('d0000000-0000-4000-8000-00000000000d', 'authenticated', 'authenticated', true);
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub": "d0000000-0000-4000-8000-00000000000d", "role": "authenticated"}', true);
+select public.import_groups('{
+  "groups": [{"id": "10000000-0000-4000-8000-0000000000d1", "name": "Guest trip", "description": "", "currency": "USD", "created_at": "2024-03-15T09:00:00Z"}],
+  "members": [{"id": "20000000-0000-4000-8000-0000000000d1", "group_id": "10000000-0000-4000-8000-0000000000d1", "user_id": "d0000000-0000-4000-8000-00000000000d", "name": "Guest", "email": null, "avatar_color": "#6366F1", "position": 0}],
+  "expenses": [{"id": "30000000-0000-4000-8000-0000000000d1", "group_id": "10000000-0000-4000-8000-0000000000d1", "description": "Snacks", "amount": 500, "currency": "USD", "exchange_rate": 1, "paid_by": "20000000-0000-4000-8000-0000000000d1", "split_type": "equal", "spent_at": "2024-03-16T19:00:00Z", "category": "Food & Drink", "notes": null, "recurring": null}],
+  "splits": [{"group_id": "10000000-0000-4000-8000-0000000000d1", "expense_id": "30000000-0000-4000-8000-0000000000d1", "member_id": "20000000-0000-4000-8000-0000000000d1", "amount": 500, "shares": null, "percentage": null}],
+  "settlements": []
+}'::jsonb);
+reset role;
+select lives_ok(
+  $$ update auth.users set created_at = now() - interval '2 days' where id = 'd0000000-0000-4000-8000-00000000000d';
+     select public.delete_expired_guests(); set constraints all immediate; $$,
+  'expired guests are deleted along with their groups');
+
+-- Ana can delete her group; expenses, splits and members go with it.
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub": "a0000000-0000-4000-8000-00000000000a", "role": "authenticated"}', true);
+select lives_ok(
+  $$ delete from public.groups where id = '10000000-0000-4000-8000-000000000001'; set constraints all immediate; $$,
+  'deleting a group cascades through its expenses, splits and members');
+select is(
+  (select count(*)::int from public.expense_splits where group_id = '10000000-0000-4000-8000-000000000001'),
+  0, 'the deleted group leaves no splits behind');
 
 select * from finish();
 rollback;

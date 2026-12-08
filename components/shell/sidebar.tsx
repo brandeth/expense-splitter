@@ -1,15 +1,25 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { LayoutGrid } from "lucide-react";
+import { LayoutGrid, Plus } from "lucide-react";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
-import { listGroups } from "@/lib/data/groups";
+import { requireUser } from "@/lib/data/auth";
+import { getGroups } from "@/lib/data/groups";
+import { isSettled } from "@/lib/domain/balances";
+import { groupCard } from "@/lib/domain/dashboard";
+import { formatMoney, formatMoneySpoken } from "@/lib/money/format";
 import { Brand } from "./brand";
 import { NavLink, navLinkStyles } from "./nav-link";
 import { UserMenu } from "./user-menu";
 
-type NavGroup = { id: string; name: string };
+type NavGroup = {
+  id: string;
+  name: string;
+  currency: string;
+  /** Your balance in the group; null when you aren't a member. */
+  balance: number | null;
+};
 
 /**
  * Sidebar contents: brand, group navigation, account and theme toggle.
@@ -44,7 +54,13 @@ export function SidebarContent({ navId }: { navId: string }) {
 }
 
 async function GroupNav() {
-  const list = await listGroups();
+  const [groups, user] = await Promise.all([getGroups(), requireUser()]);
+  const list: NavGroup[] = groups.map((group) => ({
+    id: group.id,
+    name: group.name,
+    currency: group.currency,
+    balance: groupCard(group, user.id).yourBalance,
+  }));
   return (
     // NavLink reads the pathname, which suspends for routes not known at build time.
     <Suspense fallback={<GroupLinks groups={list} Item={PlainLink} />}>
@@ -61,17 +77,42 @@ function GroupLinks({ groups, Item }: { groups: NavGroup[]; Item: LinkItem }) {
       <li>
         <Item href="/groups" exact>
           <LayoutGrid aria-hidden="true" className="size-4 shrink-0 text-text-tertiary" />
-          All groups
+          Overview
         </Item>
       </li>
       {groups.map((group) => (
         <li key={group.id}>
           <Item href={`/groups/${group.id}`}>
-            <span className="truncate">{group.name}</span>
+            <span className="min-w-0 flex-1 truncate">{group.name}</span>
+            <NavBalance group={group} />
           </Item>
         </li>
       ))}
+      <li>
+        <Item href="/groups/new" exact>
+          <Plus aria-hidden="true" className="size-4 shrink-0 text-text-tertiary" />
+          New group
+        </Item>
+      </li>
     </ul>
+  );
+}
+
+/**
+ * Your balance next to the group name. Owe/owed colors are under 4.5:1 for
+ * small text on the sidebar background in light mode, so this stays neutral
+ * and relies on the sign and the spoken label instead.
+ */
+function NavBalance({ group }: { group: NavGroup }) {
+  if (group.balance === null) return null;
+  if (isSettled(group.balance)) return <span className="shrink-0 text-xs text-text-secondary">Settled</span>;
+  const owed = group.balance > 0;
+  return (
+    <span className="figures shrink-0 text-xs text-text-secondary">
+      <span className="sr-only">{owed ? ", you're owed " : ", you owe "}</span>
+      <span aria-hidden="true">{formatMoney(group.balance, group.currency, { signDisplay: "exceptZero" })}</span>
+      <span className="sr-only">{formatMoneySpoken(Math.abs(group.balance), group.currency)}</span>
+    </span>
   );
 }
 

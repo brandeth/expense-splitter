@@ -16,6 +16,7 @@ export type MemberRow = {
   email: string | null;
   avatar_color: string;
   position: number;
+  removed_at?: string | null;
 };
 
 export type SplitRow = {
@@ -57,6 +58,7 @@ export type GroupRow = {
   description: string;
   currency: string;
   created_at: string;
+  created_by?: string | null;
   members: MemberRow[];
   expenses: ExpenseRow[];
   settlements: SettlementRow[];
@@ -73,6 +75,7 @@ export function toDomainMember(row: MemberRow): Member {
     ...(row.email ? { email: row.email } : {}),
     avatarColor: row.avatar_color,
     ...(row.user_id ? { userId: row.user_id } : {}),
+    ...(row.removed_at ? { removedAt: row.removed_at } : {}),
   };
 }
 
@@ -127,6 +130,7 @@ export function toDomainGroup(row: GroupRow): Group {
     description: row.description,
     currency: row.currency,
     createdAt: row.created_at,
+    ...(row.created_by ? { createdBy: row.created_by } : {}),
     members: members.map(toDomainMember),
     expenses,
     settlements,

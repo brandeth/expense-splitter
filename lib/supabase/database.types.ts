@@ -97,14 +97,14 @@ isOneToOne: false
                   ]
                 },"group_members": {
                   Row: {
-                    "avatar_color": string,"created_at": string,"email": string | null,"group_id": string,"id": string,"name": string,"position": number,"user_id": string | null
+                    "avatar_color": string,"created_at": string,"email": string | null,"group_id": string,"id": string,"name": string,"position": number,"removed_at": string | null,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_color": string,"created_at"?: string,"email"?: string | null,"group_id": string,"id"?: string,"name": string,"position": number,"user_id"?: string | null
+                    "avatar_color": string,"created_at"?: string,"email"?: string | null,"group_id": string,"id"?: string,"name": string,"position": number,"removed_at"?: string | null,"user_id"?: string | null
                   }
                   Update: {
-                    "avatar_color"?: string,"created_at"?: string,"email"?: string | null,"group_id"?: string,"id"?: string,"name"?: string,"position"?: number,"user_id"?: string | null
+                    "avatar_color"?: string,"created_at"?: string,"email"?: string | null,"group_id"?: string,"id"?: string,"name"?: string,"position"?: number,"removed_at"?: string | null,"user_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -183,6 +183,9 @@ isOneToOne: false
           Functions: {
             "can_access_group":
 { Args: { "p_group_id": string }; Returns: boolean
+                           },
+"create_group":
+{ Args: { "p_currency": string,"p_description": string,"p_members": Json,"p_name": string }; Returns: string
                            },
 "delete_expired_guests":
 { Args: { "max_age"?: string }; Returns: number

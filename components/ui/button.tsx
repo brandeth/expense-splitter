@@ -1,19 +1,23 @@
 import { cn } from "@/lib/cn";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "danger-outline";
 export type ButtonSize = "sm" | "md";
 
 const base =
   "inline-flex shrink-0 items-center justify-center gap-2 rounded-md font-semibold whitespace-nowrap transition-colors " +
-  "disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0";
+  "disabled:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0";
 
 const variants: Record<ButtonVariant, string> = {
   // Text on the accent uses the page background: it passes AA in both themes,
   // where white on the dark-theme accent does not.
-  primary: "bg-accent text-bg-primary hover:bg-accent-hover",
-  secondary: "border border-border bg-surface text-text-primary hover:bg-bg-tertiary",
-  ghost: "text-text-secondary hover:bg-bg-tertiary hover:text-text-primary",
-  danger: "bg-error text-bg-primary hover:opacity-90",
+  primary: "bg-accent text-bg-primary hover:bg-accent-hover disabled:opacity-50",
+  secondary: "border border-border bg-surface text-text-primary hover:bg-bg-tertiary disabled:opacity-50",
+  ghost: "text-text-secondary hover:bg-bg-tertiary hover:text-text-primary disabled:opacity-50",
+  // For the final confirmation of a destructive action, e.g. inside a dialog.
+  danger: "bg-error text-bg-primary hover:opacity-90 disabled:opacity-50",
+  // For a destructive action's entry point on a page. Disabled, it fades less than the
+  // others: the error color at half opacity is about 1.9:1 on the dark surface, 70% is about 3.4:1.
+  "danger-outline": "border border-error text-error hover:bg-bg-tertiary disabled:opacity-70",
 };
 
 const sizes: Record<ButtonSize, string> = {
@@ -42,7 +46,7 @@ export function Button({ variant, size, className, type = "button", ...props }: 
 export type IconButtonProps = Omit<React.ComponentProps<"button">, "aria-label"> & {
   /** Accessible name. Required because the button shows only an icon. */
   label: string;
-  variant?: Exclude<ButtonVariant, "danger">;
+  variant?: Exclude<ButtonVariant, "danger" | "danger-outline">;
 };
 
 export function IconButton({

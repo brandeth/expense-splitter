@@ -40,3 +40,34 @@ export async function requireUser(next?: string): Promise<CurrentUser> {
   if (!user) redirect(next ? `/sign-in?next=${encodeURIComponent(next)}` : "/sign-in");
   return user;
 }
+
+type ServerClient = Awaited<ReturnType<typeof createClient>>;
+
+// What Supabase Auth answers for a token whose user or session was deleted.
+const DEAD_SESSION_CODES = new Set(["user_not_found", "session_not_found"]);
+
+/**
+ * True when the session's token is still validly signed but its user or
+ * session no longer exists: the 24-hour guest cleanup, or a local
+ * `db:reset`. getClaims only checks the signature, so it can't tell; this
+ * asks the Auth server. Network errors don't count as dead.
+ */
+export async function isDeadSession(supabase: ServerClient): Promise<boolean> {
+  const { error } = await supabase.auth.getUser();
+  return Boolean(error?.code && DEAD_SESSION_CODES.has(error.code));
+}
+
+/**
+ * For server actions that write: the signed-in user, after confirming their
+ * account still exists. A dead session is signed out on this device and sent
+ * to sign in with an explanation, instead of failing on a foreign key.
+ */
+export async function requireLiveUser(next?: string): Promise<CurrentUser> {
+  const user = await requireUser(next);
+  const supabase = await createClient();
+  if (await isDeadSession(supabase)) {
+    await supabase.auth.signOut({ scope: "local" });
+    redirect("/sign-in?error=session-ended");
+  }
+  return user;
+}

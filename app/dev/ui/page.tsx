@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Pencil, Plus, Trash2 } from "lucide-react";
@@ -5,10 +6,12 @@ import { Amount } from "@/components/ui/amount";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button, IconButton } from "@/components/ui/button";
-import { SelectField, TextField } from "@/components/ui/field";
+import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { CurrencyCode } from "@/components/ui/currency-code";
 import { InteractiveDemos } from "./interactive-demos";
+import { RateDemos } from "./rate-demos";
 
 export const metadata: Metadata = { title: "UI primitives", robots: { index: false } };
 
@@ -30,6 +33,10 @@ export default function UiPage() {
           <Button variant="secondary">Settle up</Button>
           <Button variant="ghost">Cancel</Button>
           <Button variant="danger">Delete</Button>
+          <Button variant="danger-outline">Delete group</Button>
+          <Button variant="danger-outline" disabled>
+            Delete group
+          </Button>
           <Button size="sm" variant="secondary">
             Small
           </Button>
@@ -88,7 +95,28 @@ export default function UiPage() {
             <option value="JPY">¥ JPY</option>
             <option value="EUR">€ EUR</option>
           </SelectField>
+          <TextAreaField
+            label="Description"
+            className="sm:col-span-2"
+            hint="Optional. Who's in it, or what it's for."
+            placeholder="Two weeks in Tokyo and Kyoto"
+          />
         </div>
+      </Section>
+
+      <Section title="Currency codes">
+        <p className="text-sm">
+          Hover a code for its name: <CurrencyCode code="CHF" />, <CurrencyCode code="INR" />,{" "}
+          <Badge>
+            <CurrencyCode code="JPY" />
+          </Badge>
+        </p>
+      </Section>
+
+      <Section title="Exchange rate field">
+        <Suspense fallback={<Skeleton className="h-40 w-full" />}>
+          <RateDemos />
+        </Suspense>
       </Section>
 
       <Section title="Skeleton">

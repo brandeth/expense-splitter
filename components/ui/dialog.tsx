@@ -32,7 +32,8 @@ const variants = {
 
 /**
  * Modal dialog on the native <dialog> element: focus is trapped while open,
- * Escape closes it, and focus returns to the trigger on close.
+ * Escape closes it, and focus returns to the trigger on close. Put
+ * `data-autofocus` on the field that should take focus when it opens.
  */
 export function Dialog({
   open,
@@ -51,7 +52,13 @@ export function Dialog({
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      dialog.showModal();
+      // showModal() focuses the first focusable element, the Close button. React's
+      // autoFocus has already run by then (on mount), so form dialogs mark their
+      // first field with data-autofocus instead.
+      dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    }
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
