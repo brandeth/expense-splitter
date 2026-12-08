@@ -1,0 +1,85 @@
+"use client";
+
+import { useId, useSyncExternalStore } from "react";
+import { Monitor, Moon, Sun, type LucideIcon } from "lucide-react";
+import { THEME_STORAGE_KEY, type ThemePreference } from "@/lib/theme";
+import { cn } from "@/lib/cn";
+
+const THEME_EVENT = "themechange";
+
+const OPTIONS: Array<{ value: ThemePreference; label: string; icon: LucideIcon }> = [
+  { value: "system", label: "System", icon: Monitor },
+  { value: "light", label: "Light", icon: Sun },
+  { value: "dark", label: "Dark", icon: Moon },
+];
+
+function readPreference(): ThemePreference {
+  try {
+    const stored = localStorage.getItem(THEME_STORAGE_KEY);
+    return stored === "light" || stored === "dark" ? stored : "system";
+  } catch {
+    return "system";
+  }
+}
+
+function subscribe(onChange: () => void) {
+  window.addEventListener(THEME_EVENT, onChange);
+  // Keeps other tabs in sync.
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(THEME_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+function applyPreference(preference: ThemePreference) {
+  const root = document.documentElement;
+  try {
+    if (preference === "system") localStorage.removeItem(THEME_STORAGE_KEY);
+    else localStorage.setItem(THEME_STORAGE_KEY, preference);
+  } catch {
+    // Storage can be unavailable (private mode); the choice still applies for this page.
+  }
+  if (preference === "system") delete root.dataset.theme;
+  else root.dataset.theme = preference;
+  window.dispatchEvent(new Event(THEME_EVENT));
+}
+
+/** Segmented System / Light / Dark control built on native radio inputs. */
+export function ThemeToggle({ className }: { className?: string }) {
+  const name = useId();
+  const preference = useSyncExternalStore(subscribe, readPreference, () => "system" as const);
+
+  return (
+    <fieldset className={cn("flex items-center justify-between gap-3", className)}>
+      <legend className="sr-only">Theme</legend>
+      <span aria-hidden="true" className="text-sm text-text-tertiary">
+        Theme
+      </span>
+      <div className="flex rounded-md border border-border bg-bg-primary p-0.5">
+        {OPTIONS.map(({ value, label, icon: Icon }) => (
+          <label
+            key={value}
+            title={label}
+            className={cn(
+              "flex size-8 cursor-pointer items-center justify-center rounded-sm text-text-tertiary transition-colors pointer-coarse:size-11",
+              "hover:text-text-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus",
+              preference === value && "bg-accent-subtle text-accent hover:text-accent",
+            )}
+          >
+            <input
+              type="radio"
+              name={name}
+              value={value}
+              checked={preference === value}
+              onChange={() => applyPreference(value)}
+              className="sr-only"
+            />
+            <Icon aria-hidden="true" className="size-4" />
+            <span className="sr-only">{label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
