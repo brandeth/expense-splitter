@@ -32,8 +32,9 @@ Expense Splitter helps roommates, travel companions and friend groups log who pa
 | Framework | Next.js 16 (App Router), React 19, TypeScript |
 | Styling | Tailwind CSS 4 + design tokens from the brand kit |
 | Fonts | Manrope (UI), IBM Plex Mono (figures) |
-| Database | _TBD_ |
-| Authentication | _TBD_ |
+| Database | Supabase (Postgres with Row Level Security) |
+| Authentication | Supabase Auth (email and password) |
+| Testing | Vitest |
 | Currency API | _TBD_ |
 | Hosting | _TBD_ |
 
@@ -75,7 +76,7 @@ _To be documented._
 
 | Session | Focus | What I accomplished |
 |---------|-------|-------------------|
-| 1 | Setup | Scaffolded Next.js, reviewed the challenge brief, wrote the project docs and agent context |
+| 1 | Setup | Scaffolded Next.js, reviewed the challenge brief, wrote the project docs, agent context and roadmap; chose full-stack with Supabase; set up Vitest and env template |
 
 <!-- Initial approach vs. final, decisions reconsidered, and surprises go here as the build progresses. -->
 
@@ -113,10 +114,11 @@ _To be documented._
 
 ## Running locally
 
-Requires Node.js 20 or later.
+Requires Node.js 26 LTS (pinned in `.nvmrc`) and a [Supabase](https://supabase.com) project.
 
 ```bash
 npm install
+cp .env.example .env.local   # then fill in the values
 npm run dev
 ```
 
@@ -128,18 +130,21 @@ Open [http://localhost:3000](http://localhost:3000).
 | `npm run build` | Build for production |
 | `npm run start` | Serve the production build |
 | `npm run lint` | Run ESLint |
+| `npm test` | Run the unit tests once |
+| `npm run test:watch` | Run the unit tests in watch mode |
 
 ### Environment variables
 
-Copy `.env.example` to `.env` and fill in the values once the providers are chosen. Never commit `.env`.
+Copy `.env.example` to `.env.local` and fill in the values. Never commit `.env.local`.
 
 | Variable | Description |
 |----------|------------|
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key. Safe in the browser, because Row Level Security protects the data |
+| `SUPABASE_SECRET_KEY` | Supabase secret key for seeding and admin tasks. Server-side only |
+| `NEXT_PUBLIC_SITE_URL` | App base URL for auth redirects: `http://localhost:3000` in development, the live URL in production |
 | `CURRENCY_API_KEY` | Currency conversion API key. Server-side only, never `NEXT_PUBLIC_*` |
 | `CURRENCY_API_BASE_URL` | Currency API base URL |
-| `DATABASE_URL` | Database connection string (full-stack path) |
-| `AUTH_SECRET` | Auth provider secret (full-stack path) |
-| `AUTH_URL` | App base URL: `http://localhost:3000` in development, the live URL in production |
 
 ---
 
@@ -150,9 +155,12 @@ expense-splitter/
 ├── app/                  # Next.js App Router
 ├── public/               # Static assets
 ├── design-reference/     # Challenge brief: spec, brand kit, tokens, sample data (local reference, not shipped)
+├── .env.example          # Environment variable template
+├── .nvmrc                # Node.js version (26 LTS)
 ├── AGENTS.md             # Context and workflow rules for AI coding agents
 ├── ROADMAP.md            # Phased build plan
-└── next.config.ts
+├── next.config.ts
+└── vitest.config.mts
 ```
 
 The challenge brief in `design-reference/` is development reference. The sample data and design tokens will move into the app when the guest experience and theming are built.

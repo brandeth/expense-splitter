@@ -2,7 +2,7 @@
 
 Expense Splitter is a [Frontend Mentor](https://www.frontendmentor.io) **Product Challenge**: a group expense-splitting app (groups, flexible splits, multi-currency, balances and settlements) built from a written spec, with no Figma file. It is a multi-session build. Act as a collaborative builder, not a mentor.
 
-**Status:** fresh `create-next-app` scaffold. No product code yet. `app/` still holds the template page, Geist fonts and default colors. The phased build plan is in [`ROADMAP.md`](ROADMAP.md). Next up is Phase 0.
+**Status:** fresh `create-next-app` scaffold. No product code yet. `app/` still holds the template page, Geist fonts and default colors. The phased build plan is in [`ROADMAP.md`](ROADMAP.md). Phase 0 is in progress: full-stack with Supabase is decided, and Vitest and `.env.example` are set up.
 
 ## Reference material: `design-reference/`
 
@@ -26,12 +26,15 @@ The challenge brief lives in `design-reference/`. Read the relevant file before 
 | `design-reference/README-template.md` | Template for the final solution README |
 | `design-reference/.env.example` | Env var template (currency API, database, auth) |
 
-## Open decisions: ask before choosing
+## Decisions
 
-These are not made yet. Don't pick one silently. Ask, then record the answer here and in `README.md`.
+**Made:**
 
-- **Path:** full-stack (recommended: real database, auth, guest mode) or frontend-only (localStorage, single user, one landing CTA)
-- **Database and auth provider** (Supabase, Neon, Clerk, Auth.js, ...)
+- **Path:** full-stack (real database, auth, guest mode)
+- **Database and auth:** Supabase (Postgres + Supabase Auth). Protect every table with Row Level Security. The secret key is server-only.
+
+**Still open: ask before choosing.** Don't pick one silently. Ask, then record the answer here and in `README.md`.
+
 - **Currency API** (ExchangeRate-API, Open Exchange Rates, Fixer, FreeCurrencyAPI)
 - **Differentiators** (1-2 of: data viz, debt simplification, smart suggestions, receipt scanning)
 - **Rounding rule** for leftover cents (for example, the remainder goes to the payer). It must be deterministic and documented.
@@ -109,14 +112,18 @@ Guests click "Try as Guest" and land on a dashboard seeded from `sample-groups.j
 
 ## Stack as it stands
 
+- Node.js 26 LTS (`.nvmrc`), with `@types/node` 26 to match.
 - Next.js 16.5.1 (App Router) with React 19.3 and TypeScript. `next.config.ts` enables `cacheComponents`, `partialPrefetching` and `experimental.agentFeedback`. Read the bundled docs before using caching or prefetching APIs (see below).
 - Tailwind CSS 4.3 is loaded through the `@tailwindcss/turbopack` loader rule in `next.config.ts`, not PostCSS.
-- Scripts: `npm run dev`, `npm run build`, `npm run start`, `npm run lint`. No test runner yet.
+- Scripts: `npm run dev`, `npm run build`, `npm run start`, `npm run lint`, `npm test` (Vitest 5, single run), `npm run test:watch`.
+- Tests: Vitest in a Node environment (`vitest.config.mts`), with `@/` resolved by Vite's built-in `resolve.tsconfigPaths`. Test files are `*.test.ts(x)` next to the code. Add jsdom and React Testing Library when component tests are needed.
+- Environment: copy `.env.example` to `.env.local`. Only `NEXT_PUBLIC_*` values reach the browser. `SUPABASE_SECRET_KEY` and `CURRENCY_API_KEY` stay server-side.
 
 ## Repo hygiene
 
 - `design-reference/` is development reference and is gitignored (`/design-reference/` in the root `.gitignore`), so nothing inside it is committed. The challenge expects the spec and guidance **not** to ship in the public repo, while the sample data (`sample-groups.json`) and the tokens **do** ship, because the app consumes them. When wiring them in, copy or move them into the app (for example `data/` and `app/` styles) instead of importing from `design-reference/`.
-- Never commit `.env`. The root `.gitignore` ignores `.env*`, which also ignores `.env.example`. Add a `!.env.example` exception when one is added at the root.
+- Never commit real env files. The root `.gitignore` ignores `.env*` except `.env.example`.
+- Tests must not import from `design-reference/`, because it's gitignored and won't exist in CI or on the host. Copy the fixtures into the app first.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
