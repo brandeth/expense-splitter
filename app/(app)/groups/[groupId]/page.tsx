@@ -129,7 +129,7 @@ async function GroupDashboard({ params }: { params: Promise<{ groupId: string }>
               )}
             </Card>
 
-          <Card title="Activity" titleId="activity" description="Expenses and payments, newest first." bodyClassName="px-2 pb-2 sm:px-3">
+          <Card title="Activity" titleId="activity" description="Expenses and payments, newest first." bodyClassName="px-3 pb-3 sm:px-4">
             {feed.length > 0 ? (
               <ActivityList items={feed} userId={user.id} now={now} />
             ) : (

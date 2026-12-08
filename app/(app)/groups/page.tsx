@@ -97,11 +97,11 @@ async function Overview() {
             )}
           </Card>
 
-          <Card title="Recent expenses" titleId="recent-expenses" bodyClassName="px-2 pb-2 sm:px-3">
+          <Card title="Recent expenses" titleId="recent-expenses" bodyClassName="px-3 pb-3 sm:px-4">
             {recentExpenses.length > 0 ? (
               <ActivityList items={recentExpenses} userId={user.id} now={now} showGroup />
             ) : (
-              <p className="px-2 pb-2 text-sm text-text-secondary">No expenses yet.</p>
+              <p className="px-1 pb-1 text-sm text-text-secondary">No expenses yet.</p>
             )}
           </Card>
         </div>
@@ -116,7 +116,7 @@ async function Overview() {
               titleId={`breakdown-${currency}`}
             />
           ))}
-          <Card title="Recent payments" titleId="recent-payments" bodyClassName="px-2 pb-2 sm:px-3">
+          <Card title="Recent payments" titleId="recent-payments" bodyClassName="px-3 pb-3 sm:px-4">
             {recentPayments.length > 0 ? (
               <ActivityList items={recentPayments} userId={user.id} now={now} showGroup compact />
             ) : (

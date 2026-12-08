@@ -101,6 +101,9 @@ _To be documented._
 - **You can set your own rate,** for example what your card actually charged. The expense keeps that rate and remembers it was set by hand. ECB rates are published once per working day, so the field shows which day the live rate is from.
 - **Converted amounts sit under the original.** A yen expense in a dollar group shows ¥8,340 with $55.88 beneath it, and the expanded row shows the rate used ("1 JPY = 0.0067 USD"). Currency codes are abbreviations with the full name for screen readers and on hover, and screen readers hear amounts as words ("8,340 Japanese yen, which is 55.88 US dollars").
 - **New groups** start with you as the first member. Other people need only a name; an email is optional, because name-only members take part in splits like anyone else.
+- **Creating a group is one page:** the details beside a live setup summary (currency, default split, member count) and a checklist that ticks itself as you fill the form in, then the members table. The checklist is a status display, not checkboxes to click.
+- **Member order can be changed while creating a group,** by dragging a row's handle or by focusing it and pressing the up and down arrow keys (each move is announced to screen readers). Order matters: when a split leaves a spare cent, it goes to people earlier in the list. If a submit fails, each error stays with the person it belongs to even after rows are moved.
+- **New expenses split equally by default.** Groups don't store a split type; each expense picks its own, starting from equal (the quickest case), with exact amounts, percentages and shares a step away.
 
 ---
 
