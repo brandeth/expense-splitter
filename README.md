@@ -87,7 +87,16 @@ Decisions inside that frame:
 
 <!-- Presenting who owes whom, recording a payment, partial settlements, the "all settled up" state. -->
 
-_To be documented._
+Settling up is the payoff, so it should feel trustworthy first and satisfying second.
+
+- **Record from the suggestion, confirm in a dialog.** Each suggestion in the group's Settle up card has a "Record payment" button. It opens a dialog (a full-width sheet on phones) with the full amount and today's date filled in, so settling a whole debt takes two taps. Before you confirm, the dialog shows both people's balances before and after ("Jordan −$216.46 → $0.00"), so you can see exactly what the payment does.
+- **Any real debt can be recorded, not only yours.** Suggestions between other members get the same button, because name-only members (like Dev Okafor) can't log in to record their own payments. A separate "Record a payment" button lets you pick any payer and recipient, for money that moved differently from the suggestions. Either way it's checked: you can't pay someone who isn't owed, or pay more than the smaller of the two balances.
+- **Partial payments say what's left.** Change the amount and the dialog says "Leaves $196.46 still owed". After saving, the confirmation repeats it ("Jordan paid you $20.00. $196.46 still to go.") and the suggestion updates to the remainder. The result is announced to screen readers.
+- **Payments can be in another currency.** The amount starts in the group currency; a currency picker beside it allows another, and then the exchange-rate field appears (live rate, override allowed) with the converted value. The rate is stored with the payment, like an expense's.
+- **Small debts stay quiet but settleable.** Amounts under one unit keep their "Small amount, no rush" note and get a smaller Record button, so a group can actually reach zero. The overview never nudges about them.
+- **Recording happens on the group page only.** The overview's nudges link to the group's Settle up card, so you see the group's state before money moves.
+- **Mistakes are deleted, not edited.** Each payment's expanded row in Activity has Delete, with a confirmation. A payment has only four fields, so recording it again is simpler than an edit that must re-check balances without itself.
+- **"All settled up!" is a quiet celebration.** When the last payment brings a group to zero, the Settle up card becomes a success state: a check that draws in (static with reduced motion), "All settled up!", and a summary such as "3 payments · $412.80 moved". It's announced to screen readers. Calm, in keeping with the brand, rather than confetti.
 
 ### Other design choices
 
