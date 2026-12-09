@@ -18,7 +18,7 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 | 4 | Groups and group dashboard | Done |
 | 5 | Currency integration | Done, except saving rates (Phases 6-7) |
 | 6 | Expense entry | In progress |
-| 7 | Settlement flow | Not started |
+| 7 | Settlement flow | In progress |
 | 8 | Categories and filtering | Not started |
 | 9 | Guest mode and landing page | Not started |
 | 10 | Quality pass and launch | Not started |
@@ -148,7 +148,7 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 **Goal:** settling up feels clear, trustworthy and satisfying. Design challenge #3.
 **Spec:** `spec/design-challenges.md` #3, `spec/core-requirements.md` (6), `guidance/patterns.md` (settlement flow)
 
-- [ ] **Design check-in first:** how suggestions are presented, the record-payment flow, partial payments, and the "all settled up" moment
+- [x] **Design check-in first:** how suggestions are presented, the record-payment flow, partial payments, and the "all settled up" moment (a confirm dialog from each suggestion plus a manual "Record a payment", live remainder, optional other currency, delete-only fixes, a quiet success state; see the README)
 - [ ] Pairwise suggestions, with no nudges for amounts under $1
 - [ ] Record a settlement from a suggestion in one tap, with the amount and date editable for partial payments
 - [ ] Settlements shown in the timeline, visually distinct from expenses
