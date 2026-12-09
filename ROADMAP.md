@@ -15,9 +15,9 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 | 1 | Design system and app shell | Done |
 | 2 | Domain engine | Done |
 | 3 | Data layer and authentication | Done |
-| 4 | Groups and group dashboard | Not started |
-| 5 | Currency integration | Not started |
-| 6 | Expense entry | Not started |
+| 4 | Groups and group dashboard | Done |
+| 5 | Currency integration | Done, except saving rates (Phases 6-7) |
+| 6 | Expense entry | In progress |
 | 7 | Settlement flow | Not started |
 | 8 | Categories and filtering | Not started |
 | 9 | Guest mode and landing page | Not started |
@@ -133,7 +133,7 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 **Goal:** fast logging for the common case, with every split type available. Design challenge #1.
 **Spec:** `spec/design-challenges.md` #1, `spec/core-requirements.md` (2-4), `guidance/patterns.md` (forms)
 
-- [ ] **Design check-in first:** the fast path, how to reach advanced splits, and mobile sheet vs. desktop panel
+- [x] **Design check-in first:** the fast path, how to reach advanced splits, and mobile sheet vs. desktop panel (a page of its own, a segmented split switcher, payer chips defaulting to you, one compact details row; see the README)
 - [ ] Amount-first form with smart defaults: today, the group currency, split equally among everyone
 - [ ] Payer selection and member chips for the split, with "3 of 4 selected" announced
 - [ ] Split type switcher (equal, exact, percentage, shares), with a live per-person preview and inline validation
