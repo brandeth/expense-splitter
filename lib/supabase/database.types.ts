@@ -184,6 +184,9 @@ isOneToOne: false
             "can_access_group":
 { Args: { "p_group_id": string }; Returns: boolean
                            },
+"create_expense":
+{ Args: { "p_amount": number,"p_category": string,"p_currency": string,"p_description": string,"p_exchange_rate": number,"p_exchange_rate_overridden": boolean,"p_group_id": string,"p_notes": string,"p_paid_by": string,"p_spent_at": string,"p_split_type": string,"p_splits": Json }; Returns: string
+                           },
 "create_group":
 { Args: { "p_currency": string,"p_description": string,"p_members": Json,"p_name": string }; Returns: string
                            },
@@ -192,6 +195,9 @@ isOneToOne: false
                            },
 "import_groups":
 { Args: { "payload": Json }; Returns: string[]
+                           },
+"update_expense":
+{ Args: { "p_amount": number,"p_category": string,"p_currency": string,"p_description": string,"p_exchange_rate": number,"p_exchange_rate_overridden": boolean,"p_expense_id": string,"p_group_id": string,"p_notes": string,"p_paid_by": string,"p_spent_at": string,"p_split_type": string,"p_splits": Json }; Returns: undefined
                            }
           }
           Enums: {

@@ -20,7 +20,11 @@ export type ExchangeRateFieldProps = {
   rates: RatesState;
   /** For pages that read the clock on the server (getNow), so "updated 2 hr ago" matches. */
   now: number;
-  /** Editing a saved expense: its stored rate and whether it was set by hand. */
+  /**
+   * Editing a saved expense in this currency: its stored rate and whether it
+   * was set by hand. A stored rate is kept as it is, never swapped for today's
+   * live rate, so editing an expense doesn't change its value.
+   */
   defaultRate?: number;
   defaultOverridden?: boolean;
   /** A server-side error for the rate. */
@@ -47,9 +51,12 @@ export function ExchangeRateField({
   error,
 }: ExchangeRateFieldProps) {
   const liveRate = from !== to && rates.status !== "unavailable" ? crossRate(rates.table, from, to) : null;
-  const [overriding, setOverriding] = useState(defaultOverridden || (from !== to && liveRate === null));
+  // The rate used unless one is typed: the saved one when editing, otherwise the live one.
+  const savedRate = defaultRate !== undefined && !defaultOverridden ? defaultRate : null;
+  const autoRate = savedRate ?? liveRate;
+  const [overriding, setOverriding] = useState(defaultOverridden || (from !== to && autoRate === null));
   const [typed, setTyped] = useState(() => {
-    const initial = defaultOverridden ? defaultRate : (liveRate ?? defaultRate);
+    const initial = defaultOverridden ? defaultRate : (autoRate ?? defaultRate);
     return initial ? formatRate(initial).replace(/,/g, "") : "";
   });
   const noticeId = useId();
@@ -75,17 +82,20 @@ export function ExchangeRateField({
   }
 
   const parsed = parseRate(typed);
-  const rate = overriding ? (parsed.ok ? parsed.rate : null) : liveRate;
+  const rate = overriding ? (parsed.ok ? parsed.rate : null) : autoRate;
   const typedError = overriding && typed.trim() !== "" && !parsed.ok ? parsed.message : undefined;
   const converted = rate !== null && amountMinor ? convertMinor(amountMinor, from, rate, to) : null;
 
   return (
-    <fieldset className="flex flex-col gap-3" aria-describedby={rates.status !== "live" ? noticeId : undefined}>
+    <fieldset
+      className="flex flex-col gap-3"
+      aria-describedby={rates.status !== "live" && savedRate === null ? noticeId : undefined}
+    >
       <legend className="mb-1 text-sm font-medium">
         Exchange rate, <CurrencyCode code={from} /> to <CurrencyCode code={to} />
       </legend>
 
-      <RatesNotice id={noticeId} rates={rates} now={now} />
+      {savedRate === null && <RatesNotice id={noticeId} rates={rates} now={now} />}
 
       {overriding ? (
         <TextField
@@ -97,20 +107,26 @@ export function ExchangeRateField({
           value={typed}
           onChange={(event) => setTyped(event.target.value)}
           hint={
-            liveRate !== null
-              ? `The live rate is ${formatRate(liveRate)}. Use your own if you were charged a different one.`
-              : "For example from your card statement or the exchange booth."
+            savedRate !== null
+              ? `The saved rate is ${formatRate(savedRate)}.`
+              : liveRate !== null
+                ? `The live rate is ${formatRate(liveRate)}. Use your own if you were charged a different one.`
+                : "For example from your card statement or the exchange booth."
           }
           error={typedError ?? error}
         />
       ) : (
-        liveRate !== null && (
+        autoRate !== null && (
           <p className="figures text-sm">
-            1 <CurrencyCode code={from} /> = {formatRate(liveRate)} <CurrencyCode code={to} />
-            {rates.status !== "unavailable" && (
-              <span className="ml-2 font-sans text-text-secondary">
-                ECB rate for {formatFullDate(`${rates.table.date}T12:00:00Z`)}
-              </span>
+            1 <CurrencyCode code={from} /> = {formatRate(autoRate)} <CurrencyCode code={to} />
+            {savedRate !== null ? (
+              <span className="ml-2 font-sans text-text-secondary">Saved with this expense</span>
+            ) : (
+              rates.status !== "unavailable" && (
+                <span className="ml-2 font-sans text-text-secondary">
+                  ECB rate for {formatFullDate(`${rates.table.date}T12:00:00Z`)}
+                </span>
+              )
             )}
           </p>
         )
@@ -138,23 +154,23 @@ export function ExchangeRateField({
             Use a different rate
           </Button>
         )}
-        {overriding && liveRate !== null && (
+        {overriding && autoRate !== null && (
           <Button
             variant="ghost"
             size="sm"
             onClick={() => {
               moveFocus.current = true;
               setOverriding(false);
-              setTyped(formatRate(liveRate).replace(/,/g, ""));
+              setTyped(formatRate(autoRate).replace(/,/g, ""));
             }}
           >
             <RotateCcw aria-hidden="true" />
-            Use the live rate
+            {savedRate !== null ? "Use the saved rate" : "Use the live rate"}
           </Button>
         )}
       </div>
 
-      <input type="hidden" name="exchangeRate" value={overriding ? typed.trim() : String(liveRate ?? "")} />
+      <input type="hidden" name="exchangeRate" value={overriding ? typed.trim() : String(autoRate ?? "")} />
       <input type="hidden" name="exchangeRateOverridden" value={overriding ? "true" : "false"} />
     </fieldset>
   );

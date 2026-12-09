@@ -58,6 +58,10 @@ One adaptive form, not a "quick" mode and a "detailed" mode. The common case (yo
 - **Who paid is a single-choice row of avatar chips**, with you preselected. One payer per expense; "paid by several people" is out of scope.
 - **A read-back sentence above Save** ("You paid ¥4,850 · split 4 ways · ≈ $32.41") states what will be saved, which catches the two most common mistakes: the wrong amount and the wrong payer.
 - **Details stay visible but light.** Date ("Today"), category and an "Add note" link sit in one compact row. The date defaults to today, the currency to the group's, and the category to the last one used in that group.
+- **Add expense is always one tap away.** It's the main button in the group header on wide screens, and a floating button within thumb reach on phones and tablets.
+- **Edit and Delete sit inside each expense's expanded row**, so the list stays quiet until you open an expense. Deleting asks for confirmation; editing opens the same form, filled in.
+- **Editing never re-rates an expense.** A foreign-currency expense keeps the exchange rate it was saved with ("Saved with this expense"), unless you type a new one, so fixing a typo in the description can't move anyone's balance.
+- **Mistakes are explained where they happen.** Split problems read in plain language ("Percentages must add up to 100%. Currently: 96.67%."), and after a failed save, focus goes to the first thing that needs fixing. Nothing typed is lost.
 
 ### Group dashboard design
 

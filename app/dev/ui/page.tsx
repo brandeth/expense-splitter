@@ -10,7 +10,7 @@ import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { CurrencyCode } from "@/components/ui/currency-code";
-import { InteractiveDemos } from "./interactive-demos";
+import { InteractiveDemos, PickerDemos } from "./interactive-demos";
 import { RateDemos } from "./rate-demos";
 
 export const metadata: Metadata = { title: "UI primitives", robots: { index: false } };
@@ -102,6 +102,10 @@ export default function UiPage() {
             placeholder="Two weeks in Tokyo and Kyoto"
           />
         </div>
+      </Section>
+
+      <Section title="Pickers">
+        <PickerDemos />
       </Section>
 
       <Section title="Currency codes">

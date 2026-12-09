@@ -123,7 +123,7 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 - [x] Server-side rate fetching. The browser never calls the provider directly.
 - [x] Rate caching (hourly to daily) using the framework's caching APIs (read the bundled Cache Components docs first)
 - [x] Fallback to the last cached rate with a "rates may be outdated" notice, without blocking entry
-- [ ] Store the rate on each expense and settlement, and support a manual override. The columns, the override flag and `ExchangeRateField` are ready; saving lands with the expense form (Phase 6) and settle-up (Phase 7).
+- [ ] Store the rate on each expense and settlement, and support a manual override. Expenses save their rate and override flag (Phase 6), and editing keeps the saved rate; settlements follow with settle-up (Phase 7).
 - [x] Show original and converted amounts, with currency codes explained (`<abbr>` or an `aria-label`)
 
 **Done when:** a JPY expense in a USD group converts with a live rate, the rate stays fixed after save, and turning off the API still lets you add expenses. (Checked end to end once Phase 6 can save expenses; the outage path is covered by `lib/data/rates.test.ts` and the `/dev/ui` gallery.)
@@ -134,11 +134,12 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 **Spec:** `spec/design-challenges.md` #1, `spec/core-requirements.md` (2-4), `guidance/patterns.md` (forms)
 
 - [x] **Design check-in first:** the fast path, how to reach advanced splits, and mobile sheet vs. desktop panel (a page of its own, a segmented split switcher, payer chips defaulting to you, one compact details row; see the README)
-- [ ] Amount-first form with smart defaults: today, the group currency, split equally among everyone
-- [ ] Payer selection and member chips for the split, with "3 of 4 selected" announced
-- [ ] Split type switcher (equal, exact, percentage, shares), with a live per-person preview and inline validation
-- [ ] Create, edit and delete (with confirmation). Optimistic updates, and the form keeps its data if saving fails.
-- [ ] The split method appears on expenses in the timeline when it isn't equal
+- [x] Amount-first form with smart defaults: today, the group currency, the last category used, paid by you, split equally among everyone
+- [x] Payer selection and member chips for the split, with "3 of 4 selected" announced
+- [x] Split type switcher (equal, exact, percentage, shares), with a live per-person preview and inline validation
+- [x] Create, edit and delete (with confirmation), saved atomically by `create_expense` / `update_expense`. The form keeps its data if saving fails.
+- [ ] Optimistic updates. Not done yet: saving waits for the server before returning to the dashboard.
+- [x] The split method appears on expenses in the timeline when it isn't equal (built in Phase 4)
 
 **Done when:** an equal split takes a handful of taps on mobile, every split type validates with clear errors, and the flow works with the keyboard alone and with a screen reader.
 

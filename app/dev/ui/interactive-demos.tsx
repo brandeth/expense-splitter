@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { ChoiceChip } from "@/components/ui/choice-chip";
 import { Dialog } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/field";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useToast } from "@/components/ui/toast";
 
 export function InteractiveDemos() {
@@ -46,6 +49,77 @@ export function InteractiveDemos() {
           <Button onClick={() => setOpen(null)}>Record payment</Button>
         </div>
       </Dialog>
+    </div>
+  );
+}
+
+const PEOPLE = [
+  { id: "alex", name: "Alex Chen", color: "#6366F1" },
+  { id: "jordan", name: "Jordan Park", color: "#F59E0B" },
+  { id: "sam", name: "Sam Rivera", color: "#EC4899" },
+];
+
+/** Choice chips (who paid, who's in) and the segmented control (split type). */
+export function PickerDemos() {
+  const [payer, setPayer] = useState("alex");
+  const [inSplit, setInSplit] = useState(["alex", "jordan", "sam"]);
+  const [splitType, setSplitType] = useState("equal");
+
+  return (
+    <div className="flex flex-col gap-5">
+      <fieldset>
+        <legend className="mb-2 text-sm font-medium">Paid by (radio chips)</legend>
+        <div className="flex flex-wrap gap-2">
+          {PEOPLE.map((person) => (
+            <ChoiceChip
+              key={person.id}
+              type="radio"
+              name="demo-payer"
+              value={person.id}
+              checked={payer === person.id}
+              onChange={() => setPayer(person.id)}
+            >
+              <Avatar name={person.name} color={person.color} />
+              {person.name}
+            </ChoiceChip>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className="mb-2 text-sm font-medium">Split between (checkbox chips)</legend>
+        <div className="flex flex-wrap gap-2">
+          {PEOPLE.map((person) => (
+            <ChoiceChip
+              key={person.id}
+              type="checkbox"
+              name="demo-member"
+              value={person.id}
+              checked={inSplit.includes(person.id)}
+              onChange={(event) =>
+                setInSplit((current) =>
+                  event.target.checked ? [...current, person.id] : current.filter((id) => id !== person.id),
+                )
+              }
+            >
+              <Avatar name={person.name} color={person.color} />
+              {person.name}
+            </ChoiceChip>
+          ))}
+        </div>
+      </fieldset>
+      <SegmentedControl
+        legend="How to split (segmented control)"
+        name="demo-split"
+        value={splitType}
+        onChange={setSplitType}
+        options={[
+          { value: "equal", label: "Equal" },
+          { value: "exact", label: "Exact" },
+          { value: "percentage", label: "Percent" },
+          { value: "shares", label: "Shares" },
+        ]}
+        className="max-w-md"
+      />
     </div>
   );
 }

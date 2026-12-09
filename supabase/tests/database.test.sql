@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(24);
+select plan(34);
 
 -- Two accounts and a guest.
 insert into auth.users (id, aud, role, email, is_anonymous)
@@ -98,6 +98,70 @@ select lives_ok(
   $$ update public.groups set currency = 'GBP' where name = 'Flat' $$,
   'a group without expenses can change currency');
 
+-- create_expense writes an expense and its splits together. Each check forces the
+-- deferred split-total trigger to run now, then defers it again: in the app every
+-- call is its own transaction, checked at commit.
+select lives_ok(
+  $$
+    select public.create_expense('10000000-0000-4000-8000-000000000001', '  Ramen  ', 4850, 'JPY', 0.0067, true,
+      '20000000-0000-4000-8000-000000000001', 'equal', '2024-03-17T12:00:00Z', 'Food & Drink', '  ',
+      '[{"member_id": "20000000-0000-4000-8000-000000000001", "amount": 2425},
+        {"member_id": "20000000-0000-4000-8000-000000000002", "amount": 2425}]'::jsonb);
+    set constraints all immediate;
+    set constraints all deferred;
+  $$,
+  'create_expense saves an expense whose splits add up');
+select is(
+  (select count(*)::int from public.expense_splits s join public.expenses e on e.id = s.expense_id where e.description = 'Ramen'),
+  2, 'create_expense saves every split, with the description trimmed');
+select ok(
+  (select notes is null and exchange_rate_overridden and created_by = 'a0000000-0000-4000-8000-00000000000a'
+   from public.expenses where description = 'Ramen'),
+  'create_expense stores a blank note as null, the override flag and the author');
+
+savepoint bad_create;
+select throws_ok(
+  $$
+    select public.create_expense('10000000-0000-4000-8000-000000000001', 'Taxi', 1000, 'USD', 1, false,
+      '20000000-0000-4000-8000-000000000001', 'exact', now(), 'Transport', null,
+      '[{"member_id": "20000000-0000-4000-8000-000000000001", "amount": 900}]'::jsonb);
+    set constraints all immediate;
+  $$,
+  '23514', null, 'create_expense rejects splits that miss the amount');
+rollback to savepoint bad_create;
+
+-- update_expense replaces the fields and every split.
+select lives_ok(
+  $$
+    select public.update_expense('10000000-0000-4000-8000-000000000001',
+      (select id from public.expenses where description = 'Ramen'), 'Ramen', 5000, 'JPY', 0.0067, false,
+      '20000000-0000-4000-8000-000000000002', 'exact', '2024-03-17T12:00:00Z', 'Food & Drink', 'Late dinner',
+      '[{"member_id": "20000000-0000-4000-8000-000000000001", "amount": 5000},
+        {"member_id": "20000000-0000-4000-8000-000000000002", "amount": 0}]'::jsonb);
+    set constraints all immediate;
+    set constraints all deferred;
+  $$,
+  'update_expense saves new fields and splits');
+select is(
+  (select s.amount::int from public.expense_splits s join public.expenses e on e.id = s.expense_id
+   where e.description = 'Ramen' and s.member_id = '20000000-0000-4000-8000-000000000001'),
+  5000, 'update_expense replaces the splits');
+select throws_ok(
+  $$
+    select public.update_expense('10000000-0000-4000-8000-000000000001', gen_random_uuid(), 'Ghost', 100, 'USD', 1, false,
+      '20000000-0000-4000-8000-000000000001', 'equal', now(), 'Other', null,
+      '[{"member_id": "20000000-0000-4000-8000-000000000001", "amount": 100}]'::jsonb)
+  $$,
+  'P0002', null, 'update_expense reports an expense that does not exist');
+
+-- Deleting an expense takes its splits with it.
+select lives_ok(
+  $$ delete from public.expenses where description = 'Ramen'; set constraints all immediate; set constraints all deferred; $$,
+  'an expense can be deleted');
+select is(
+  (select count(*)::int from public.expense_splits where group_id = '10000000-0000-4000-8000-000000000001'),
+  2, 'deleting an expense removes only its own splits');
+
 -- Ben sees nothing of Ana's and can't write into her group.
 select set_config('request.jwt.claims', '{"sub": "b0000000-0000-4000-8000-00000000000b", "role": "authenticated"}', true);
 
@@ -113,6 +177,14 @@ select throws_ok(
     values ('10000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-00000000000b', 'Ben', '#F59E0B', 2)
   $$,
   '42501', null, 'Ben cannot add himself to Ana''s group');
+
+select throws_ok(
+  $$
+    select public.create_expense('10000000-0000-4000-8000-000000000001', 'Sneaky', 100, 'USD', 1, false,
+      '20000000-0000-4000-8000-000000000001', 'equal', now(), 'Other', null,
+      '[{"member_id": "20000000-0000-4000-8000-000000000001", "amount": 100}]'::jsonb)
+  $$,
+  '42501', null, 'Ben cannot add an expense to Ana''s group');
 
 -- Signed-out visitors (anon role) see nothing.
 reset role;
