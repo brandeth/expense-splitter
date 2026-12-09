@@ -4,6 +4,7 @@ import { cn } from "@/lib/cn";
 import { Amount } from "@/components/ui/amount";
 import { Avatar } from "@/components/ui/avatar";
 import { DeleteExpenseButton } from "@/components/expenses/delete-expense-button";
+import { DeletePaymentButton } from "@/components/settlements/delete-payment-button";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { CurrencyCode } from "@/components/ui/currency-code";
@@ -11,6 +12,7 @@ import { convertExpense, convertSettlement } from "@/lib/domain/balances";
 import type { ActivityItem } from "@/lib/domain/dashboard";
 import type { Expense, Group, Member, Settlement } from "@/lib/domain/types";
 import { formatFullDate } from "@/lib/format/date";
+import { formatMoney } from "@/lib/money/format";
 import { formatRate } from "@/lib/money/rates";
 import { CategoryIcon } from "./category-icon";
 import { RelativeTime } from "./relative-time";
@@ -47,7 +49,7 @@ export function ActivityList({
   showGroup?: boolean;
   /** Smaller amounts, for the narrow side column. */
   compact?: boolean;
-  /** Offer Edit and Delete in each expanded expense (group dashboard). */
+  /** Offer Edit and Delete in each expanded expense, and Delete in each payment (group dashboard). */
   editable?: boolean;
   /** Where focus goes after an expense is deleted: the list's heading. Required with `editable`. */
   focusAfterDeleteId?: string;
@@ -68,7 +70,15 @@ export function ActivityList({
               focusAfterDeleteId={editable ? focusAfterDeleteId : undefined}
             />
           ) : (
-            <SettlementRow settlement={item.settlement} group={item.group} userId={userId} now={now} showGroup={showGroup} compact={compact} />
+            <SettlementRow
+              settlement={item.settlement}
+              group={item.group}
+              userId={userId}
+              now={now}
+              showGroup={showGroup}
+              compact={compact}
+              focusAfterDeleteId={editable ? focusAfterDeleteId : undefined}
+            />
           )}
         </li>
       ))}
@@ -294,6 +304,7 @@ function SettlementRow({
   now,
   showGroup,
   compact,
+  focusAfterDeleteId,
 }: {
   settlement: Settlement;
   group: Group;
@@ -301,6 +312,8 @@ function SettlementRow({
   now: number;
   showGroup: boolean;
   compact: boolean;
+  /** Set when the row offers Delete. */
+  focusAfterDeleteId?: string;
 }) {
   const from = memberOf(group, settlement.from);
   const to = memberOf(group, settlement.to);
@@ -370,6 +383,17 @@ function SettlementRow({
             </>
           )}
         </dl>
+
+        {focusAfterDeleteId && (
+          <div className="-mx-3 mt-3 -mb-1.5 flex flex-wrap justify-end gap-1 border-t border-border-subtle px-3 pt-2">
+            <DeletePaymentButton
+              groupId={group.id}
+              settlementId={settlement.id}
+              summary={`${from.name} paid ${to.name} ${formatMoney(settlement.amount, settlement.currency)}`}
+              focusAfterId={focusAfterDeleteId}
+            />
+          </div>
+        )}
       </div>
     </details>
   );

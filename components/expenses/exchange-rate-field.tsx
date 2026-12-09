@@ -29,6 +29,8 @@ export type ExchangeRateFieldProps = {
   defaultOverridden?: boolean;
   /** A server-side error for the rate. */
   error?: string;
+  /** Told the rate in use whenever it changes (null while there's no valid one), for previews outside the field. */
+  onRateChange?: (rate: number | null) => void;
 };
 
 /**
@@ -49,6 +51,7 @@ export function ExchangeRateField({
   defaultRate,
   defaultOverridden = false,
   error,
+  onRateChange,
 }: ExchangeRateFieldProps) {
   const liveRate = from !== to && rates.status !== "unavailable" ? crossRate(rates.table, from, to) : null;
   // The rate used unless one is typed: the saved one when editing, otherwise the live one.
@@ -72,6 +75,10 @@ export function ExchangeRateField({
     (overriding ? inputRef.current : editButtonRef.current)?.focus();
   }, [overriding]);
 
+  const parsed = parseRate(typed);
+  const rate = from === to ? 1 : overriding ? (parsed.ok ? parsed.rate : null) : autoRate;
+  useEffect(() => onRateChange?.(rate), [rate, onRateChange]);
+
   if (from === to) {
     return (
       <>
@@ -81,8 +88,6 @@ export function ExchangeRateField({
     );
   }
 
-  const parsed = parseRate(typed);
-  const rate = overriding ? (parsed.ok ? parsed.rate : null) : autoRate;
   const typedError = overriding && typed.trim() !== "" && !parsed.ok ? parsed.message : undefined;
   const converted = rate !== null && amountMinor ? convertMinor(amountMinor, from, rate, to) : null;
 

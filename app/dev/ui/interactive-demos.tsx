@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { ChoiceChip } from "@/components/ui/choice-chip";
+import { ConfirmDeleteButton } from "@/components/ui/confirm-delete-button";
 import { Dialog } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -33,6 +34,16 @@ export function InteractiveDemos() {
       >
         Error toast
       </Button>
+      {/* Nothing is deleted here: the demo waits a moment and succeeds. */}
+      <ConfirmDeleteButton
+        label="Delete payment: Jordan Park paid Alex Chen $20.00"
+        title="Delete this payment?"
+        description="Jordan Park paid Alex Chen $20.00. Balances go back to how they were before it. This can't be undone."
+        confirmLabel="Delete payment"
+        done={{ title: "Payment deleted", description: "Jordan Park paid Alex Chen $20.00" }}
+        focusAfterId="dialogs-and-toasts"
+        onConfirm={() => new Promise((resolve) => setTimeout(() => resolve({}), 600))}
+      />
 
       <Dialog
         open={open !== null}

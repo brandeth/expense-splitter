@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { HandCoins, Plus, Receipt, Scale, Settings, UserPlus, Wallet } from "lucide-react";
 import { ActivityList } from "@/components/dashboard/activity-list";
-import { AllSettled, CategoryBreakdown, MemberBalances, SuggestionList } from "@/components/dashboard/balance-cards";
+import { CategoryBreakdown, MemberBalances } from "@/components/dashboard/balance-cards";
 import { Card, StatCard } from "@/components/dashboard/card";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { DashboardSkeleton } from "@/components/dashboard/skeletons";
@@ -12,8 +12,10 @@ import { AvatarStack } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { CurrencyCode } from "@/components/ui/currency-code";
+import { SettleUp } from "@/components/settlements/settle-up";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/data/auth";
+import { getExchangeRates } from "@/lib/data/rates";
 import { getNow } from "@/lib/data/time";
 import { isSettled, summarizeGroup } from "@/lib/domain/balances";
 import {
@@ -24,6 +26,7 @@ import {
   memberBalances,
   yourPosition,
 } from "@/lib/domain/dashboard";
+import { utcToday } from "@/lib/domain/expense-input";
 import type { Group } from "@/lib/domain/types";
 import { findGroup, loadGroup, placeholderParams } from "./load-group";
 
@@ -45,7 +48,7 @@ export default function GroupPage({ params }: PageProps<"/groups/[groupId]">) {
 
 async function GroupDashboard({ params }: { params: Promise<{ groupId: string }> }) {
   const group = await loadGroup(params);
-  const [user, now] = await Promise.all([requireUser(), getNow()]);
+  const [user, now, rates] = await Promise.all([requireUser(), getNow(), getExchangeRates()]);
 
   const members = activeMembers(group);
   const summary = summarizeGroup(group);
@@ -137,17 +140,14 @@ async function GroupDashboard({ params }: { params: Promise<{ groupId: string }>
                 suggestions.length > 0 ? "The fewest payments that bring everyone back to zero." : undefined
               }
             >
-              {suggestions.length > 0 ? (
-                <SuggestionList suggestions={suggestions} />
-              ) : (
-                <AllSettled
-                  message={
-                    group.expenses.length === 0
-                      ? "Nothing to settle until someone adds an expense."
-                      : "Every balance in this group is at zero."
-                  }
-                />
-              )}
+              <SettleUp
+                group={group}
+                userId={user.id}
+                rates={rates}
+                now={now}
+                today={utcToday(now)}
+                headingId="settle-up-heading"
+              />
             </Card>
 
           <Card title="Activity" titleId="activity" description="Expenses and payments, newest first." bodyClassName="px-3 pb-3 sm:px-4">

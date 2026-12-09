@@ -37,6 +37,17 @@
   --shadow-md: var(--shadow-md);
   --shadow-lg: var(--shadow-lg);
 
+  /* The "All settled up!" check drawing itself in (paths with pathLength="1"). */
+  --animate-draw: draw 600ms cubic-bezier(0.65, 0, 0.35, 1) 150ms both;
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
   /* Layout utilities: w-sidebar, max-w-content, max-w-detail, max-w-page */
   --spacing-sidebar: var(--sidebar-width);
   --container-content: var(--content-max-width);

@@ -14,6 +14,7 @@ import { ChoiceChip } from "@/components/ui/choice-chip";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useToast } from "@/components/ui/toast";
+import { AmountField } from "./amount-field";
 import { useOnDone } from "@/components/ui/use-on-done";
 import { cn } from "@/lib/cn";
 import {
@@ -27,7 +28,6 @@ import {
 } from "@/lib/domain/expense-input";
 import { describeEqualSplit } from "@/lib/domain/splits";
 import type { SplitType } from "@/lib/domain/types";
-import { SUPPORTED_CURRENCIES } from "@/lib/money/currencies";
 import { formatMoney } from "@/lib/money/format";
 import type { RatesState } from "@/lib/money/rates";
 import { parseAmount } from "@/lib/money/units";
@@ -392,76 +392,6 @@ function MemberLabel({ member }: { member: ExpenseFormMember }) {
       {member.isYou ? "You" : member.name}
       {member.removed && <span className="font-normal text-text-secondary"> (left)</span>}
     </span>
-  );
-}
-
-/** The amount, large and first, with its currency beside it. */
-function AmountField({
-  amount,
-  onAmountChange,
-  currency,
-  onCurrencyChange,
-  autoFocus,
-  amountError,
-  currencyError,
-}: {
-  amount: string;
-  onAmountChange: (value: string) => void;
-  currency: string;
-  onCurrencyChange: (value: string) => void;
-  autoFocus: boolean;
-  amountError?: string;
-  currencyError?: string;
-}) {
-  const id = useId();
-  return (
-    <div className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)] items-start gap-3">
-      <SelectField
-        label="Currency"
-        name="currency"
-        required
-        value={currency}
-        onChange={(event) => onCurrencyChange(event.target.value)}
-        error={currencyError}
-      >
-        {SUPPORTED_CURRENCIES.map((option) => (
-          <option key={option.code} value={option.code}>
-            {option.code}
-          </option>
-        ))}
-      </SelectField>
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <label htmlFor={id} className="text-sm font-medium">
-          Amount
-          <span aria-hidden="true" className="ml-0.5 text-error">
-            *
-          </span>
-        </label>
-        <input
-          id={id}
-          name="amount"
-          inputMode="decimal"
-          autoComplete="off"
-          required
-          aria-required
-          autoFocus={autoFocus}
-          placeholder={currency === "JPY" ? "0" : "0.00"}
-          value={amount}
-          onChange={(event) => onAmountChange(event.target.value)}
-          aria-invalid={amountError ? true : undefined}
-          aria-describedby={amountError ? `${id}-error` : undefined}
-          className={cn(
-            "figures h-10 w-full rounded-md border border-border bg-surface px-3 text-xl font-semibold text-text-primary transition-colors pointer-coarse:h-11 sm:text-2xl",
-            "placeholder:text-text-tertiary hover:border-text-tertiary focus-visible:border-accent aria-invalid:border-error",
-          )}
-        />
-        {amountError && (
-          <p id={`${id}-error`} className="text-sm text-error">
-            {amountError}
-          </p>
-        )}
-      </div>
-    </div>
   );
 }
 
