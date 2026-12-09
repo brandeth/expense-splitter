@@ -19,24 +19,11 @@ import { Button, IconButton } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
+import { useOnDone } from "@/components/ui/use-on-done";
 import { isSettled } from "@/lib/domain/balances";
 import { GROUP_DESCRIPTION_MAX, GROUP_NAME_MAX, MEMBER_NAME_MAX } from "@/lib/domain/group-input";
 import { SUPPORTED_CURRENCIES } from "@/lib/money/currencies";
 import { FormError } from "./form-error";
-
-/** Runs `effect` once per successful submit (each success returns a new `done`). */
-function useOnDone(done: number | undefined, effect: () => void) {
-  const last = useRef(done);
-  const latest = useRef(effect);
-  useEffect(() => {
-    latest.current = effect;
-  });
-  useEffect(() => {
-    if (done === undefined || done === last.current) return;
-    last.current = done;
-    latest.current();
-  }, [done]);
-}
 
 function Submit({ children, pendingLabel, variant }: { children: React.ReactNode; pendingLabel: string; variant?: "primary" | "secondary" | "danger" }) {
   const { pending } = useFormStatus();

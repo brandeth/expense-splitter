@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { HandCoins, Receipt, Scale, Settings, UserPlus, Wallet } from "lucide-react";
+import { HandCoins, Plus, Receipt, Scale, Settings, UserPlus, Wallet } from "lucide-react";
 import { ActivityList } from "@/components/dashboard/activity-list";
 import { AllSettled, CategoryBreakdown, MemberBalances, SuggestionList } from "@/components/dashboard/balance-cards";
 import { Card, StatCard } from "@/components/dashboard/card";
@@ -53,6 +53,7 @@ async function GroupDashboard({ params }: { params: Promise<{ groupId: string }>
   const suggestions = groupSuggestions(group, user.id);
   const feed = activityFeed([group]);
   const settingsHref = `/groups/${group.id}/settings`;
+  const addHref = `/groups/${group.id}/expenses/new`;
 
   return (
     <>
@@ -72,10 +73,30 @@ async function GroupDashboard({ params }: { params: Promise<{ groupId: string }>
           </>
         }
         actions={
-          <Link href={settingsHref} className={buttonStyles({ variant: "secondary" })}>
-            <Settings aria-hidden="true" />
-            Settings
-          </Link>
+          <>
+            <Link href={settingsHref} className={buttonStyles({ variant: "secondary" })}>
+              <Settings aria-hidden="true" />
+              Settings
+            </Link>
+            {/* The most-used action: in the header on wide screens, floating within thumb reach below that. */}
+            {/* A wrapper carries the visibility: cn() doesn't merge, so `hidden` can't beat the button's inline-flex. */}
+            <div className="hidden lg:block">
+              <Link href={addHref} className={buttonStyles()}>
+                <Plus aria-hidden="true" />
+                Add expense
+              </Link>
+            </div>
+            <Link
+              href={addHref}
+              className={buttonStyles({
+                className:
+                  "fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 h-12 rounded-full px-5 shadow-lg pointer-coarse:h-12 lg:hidden",
+              })}
+            >
+              <Plus aria-hidden="true" />
+              Add expense
+            </Link>
+          </>
         }
       />
 
@@ -131,9 +152,9 @@ async function GroupDashboard({ params }: { params: Promise<{ groupId: string }>
 
           <Card title="Activity" titleId="activity" description="Expenses and payments, newest first." bodyClassName="px-3 pb-3 sm:px-4">
             {feed.length > 0 ? (
-              <ActivityList items={feed} userId={user.id} now={now} />
+              <ActivityList items={feed} userId={user.id} now={now} editable focusAfterDeleteId="activity" />
             ) : (
-              <NoActivity settingsHref={settingsHref} soloGroup={members.length < 2} />
+              <NoActivity settingsHref={settingsHref} addHref={addHref} soloGroup={members.length < 2} />
             )}
           </Card>
         </div>
@@ -148,6 +169,8 @@ async function GroupDashboard({ params }: { params: Promise<{ groupId: string }>
           <CategoryBreakdown rows={categoryBreakdown([group])} currency={group.currency} titleId="breakdown" />
         </div>
       </div>
+      {/* Room for the floating Add expense button, so it never covers the last row. */}
+      <div aria-hidden="true" className="h-16 lg:hidden" />
     </>
   );
 }
@@ -163,7 +186,15 @@ function countNote(group: Group) {
   return `${expenses}, ${group.settlements.length} ${group.settlements.length === 1 ? "payment" : "payments"}`;
 }
 
-function NoActivity({ settingsHref, soloGroup }: { settingsHref: string; soloGroup: boolean }) {
+function NoActivity({
+  settingsHref,
+  addHref,
+  soloGroup,
+}: {
+  settingsHref: string;
+  addHref: string;
+  soloGroup: boolean;
+}) {
   return (
     <div className="flex flex-col items-center px-4 py-10 text-center">
       <Receipt aria-hidden="true" className="size-6 text-text-tertiary" />
@@ -173,10 +204,15 @@ function NoActivity({ settingsHref, soloGroup }: { settingsHref: string; soloGro
           ? "Add the people you share costs with, then expenses and balances show up here."
           : "Expenses and payments show up here as soon as someone adds one."}
       </p>
-      {soloGroup && (
+      {soloGroup ? (
         <Link href={`${settingsHref}#members`} className={buttonStyles({ variant: "secondary", className: "mt-4" })}>
           <UserPlus aria-hidden="true" />
           Add members
+        </Link>
+      ) : (
+        <Link href={addHref} className={buttonStyles({ className: "mt-4" })}>
+          <Plus aria-hidden="true" />
+          Add the first expense
         </Link>
       )}
     </div>

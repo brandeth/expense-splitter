@@ -1,8 +1,11 @@
-import { ArrowRight, ChevronDown, HandCoins, Repeat } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, ChevronDown, HandCoins, Pencil, Repeat } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Amount } from "@/components/ui/amount";
 import { Avatar } from "@/components/ui/avatar";
+import { DeleteExpenseButton } from "@/components/expenses/delete-expense-button";
 import { Badge } from "@/components/ui/badge";
+import { buttonStyles } from "@/components/ui/button";
 import { CurrencyCode } from "@/components/ui/currency-code";
 import { convertExpense, convertSettlement } from "@/lib/domain/balances";
 import type { ActivityItem } from "@/lib/domain/dashboard";
@@ -34,6 +37,8 @@ export function ActivityList({
   now,
   showGroup = false,
   compact = false,
+  editable = false,
+  focusAfterDeleteId,
 }: {
   items: ActivityItem[];
   userId: string;
@@ -42,6 +47,10 @@ export function ActivityList({
   showGroup?: boolean;
   /** Smaller amounts, for the narrow side column. */
   compact?: boolean;
+  /** Offer Edit and Delete in each expanded expense (group dashboard). */
+  editable?: boolean;
+  /** Where focus goes after an expense is deleted: the list's heading. Required with `editable`. */
+  focusAfterDeleteId?: string;
 }) {
   return (
     <ul className="divide-y divide-border-subtle">
@@ -49,7 +58,15 @@ export function ActivityList({
         // py-1 keeps the row's hover highlight off the dividers above and below.
         <li key={`${item.kind}-${item.id}`} className="py-1">
           {item.kind === "expense" ? (
-            <ExpenseRow expense={item.expense} group={item.group} userId={userId} now={now} showGroup={showGroup} compact={compact} />
+            <ExpenseRow
+              expense={item.expense}
+              group={item.group}
+              userId={userId}
+              now={now}
+              showGroup={showGroup}
+              compact={compact}
+              focusAfterDeleteId={editable ? focusAfterDeleteId : undefined}
+            />
           ) : (
             <SettlementRow settlement={item.settlement} group={item.group} userId={userId} now={now} showGroup={showGroup} compact={compact} />
           )}
@@ -128,6 +145,7 @@ function ExpenseRow({
   now,
   showGroup,
   compact,
+  focusAfterDeleteId,
 }: {
   expense: Expense;
   group: Group;
@@ -135,6 +153,8 @@ function ExpenseRow({
   now: number;
   showGroup: boolean;
   compact: boolean;
+  /** Set when the row offers Edit and Delete. */
+  focusAfterDeleteId?: string;
 }) {
   const payer = memberOf(group, expense.paidBy);
   const converted = convertExpense(expense, group.currency);
@@ -242,6 +262,25 @@ function ExpenseRow({
             <span className="sr-only">Notes: </span>
             {expense.notes}
           </p>
+        )}
+
+        {focusAfterDeleteId && (
+          <div className="-mx-3 mt-3 -mb-1.5 flex flex-wrap justify-end gap-1 border-t border-border-subtle px-3 pt-2">
+            <Link
+              href={`/groups/${group.id}/expenses/${expense.id}/edit`}
+              className={buttonStyles({ variant: "ghost", size: "sm" })}
+              aria-label={`Edit ${expense.description}`}
+            >
+              <Pencil aria-hidden="true" />
+              Edit
+            </Link>
+            <DeleteExpenseButton
+              groupId={group.id}
+              expenseId={expense.id}
+              description={expense.description}
+              focusAfterId={focusAfterDeleteId}
+            />
+          </div>
         )}
       </div>
     </details>
