@@ -49,7 +49,15 @@ These are the product and design choices made where the spec left room for inter
 
 <!-- Fast path vs. advanced split types, mobile vs. desktop, payer and member selection. -->
 
-_To be documented._
+One adaptive form, not a "quick" mode and a "detailed" mode. The common case (you paid, split equally among everyone) needs only an amount and a description before Save.
+
+- **A page of its own, not a modal.** The form lives at `/groups/[id]/expenses/new` (and `.../edit` for an existing expense). It fills the screen on mobile and sits in the 42rem content column on desktop. The patterns guide warns against modals for routine actions, and a page can be linked to, closes with Back, and still works before JavaScript loads.
+- **Amount first.** The amount is the first and largest field, with the currency picker beside it, starting at the group's currency.
+- **Split type is a segmented control** (Equal | Exact | % | Shares), always visible under the member chips and starting on Equal. Switching type keeps the selected members and changes the per-person inputs in place. A live preview shows each share ("$24.50 split 4 ways", then $6.13 / $6.13 / $6.12 / $6.12), and inline errors say what's wrong ("Percentages must add up to 100%. Currently: 95%").
+- **Members are avatar chips.** Everyone active is selected by default; tapping a chip leaves that person out, and the count ("3 of 4 selected") is announced.
+- **Who paid is a single-choice row of avatar chips**, with you preselected. One payer per expense; "paid by several people" is out of scope.
+- **A read-back sentence above Save** ("You paid ¥4,850 · split 4 ways · ≈ $32.41") states what will be saved, which catches the two most common mistakes: the wrong amount and the wrong payer.
+- **Details stay visible but light.** Date ("Today"), category and an "Add note" link sit in one compact row. The date defaults to today, the currency to the group's, and the category to the last one used in that group.
 
 ### Group dashboard design
 
