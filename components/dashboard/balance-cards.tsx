@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CircleCheck } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Amount } from "@/components/ui/amount";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -23,9 +23,18 @@ function counterpart(suggestion: Suggestion): Member {
 /**
  * Settle-up suggestions, phrased as nudges. The ones involving you come
  * first; amounts too small to bother with are listed quietly at the end.
- * Recording a payment arrives with the settlement flow (Phase 7).
+ * On the group page each row can carry a "Record payment" (`action`).
  */
-export function SuggestionList({ suggestions, showGroup = false }: { suggestions: Suggestion[]; showGroup?: boolean }) {
+export function SuggestionList({
+  suggestions,
+  showGroup = false,
+  action,
+}: {
+  suggestions: Suggestion[];
+  showGroup?: boolean;
+  /** A control at the end of each row (the group page's "Record payment"). */
+  action?: (suggestion: Suggestion) => React.ReactNode;
+}) {
   return (
     <ul className="flex flex-col divide-y divide-border-subtle">
       {suggestions.map((suggestion) => {
@@ -76,6 +85,7 @@ export function SuggestionList({ suggestions, showGroup = false }: { suggestions
                 <ArrowRight aria-hidden="true" className="size-4" />
               </Link>
             )}
+            {action?.(suggestion)}
           </li>
         );
       })}
@@ -83,16 +93,41 @@ export function SuggestionList({ suggestions, showGroup = false }: { suggestions
   );
 }
 
-/** The celebratory zero state. */
-export function AllSettled({ message }: { message: string }) {
+/**
+ * The celebratory zero state. With `celebrate` (the moment a payment brings
+ * the group to zero) the check draws itself in; with reduced motion it's
+ * simply there.
+ */
+export function AllSettled({
+  message,
+  payments,
+  celebrate = false,
+}: {
+  message: string;
+  /** What settling took: shown as "3 payments · $412.80 moved" when there were any. */
+  payments?: { count: number; moved: number; currency: string };
+  celebrate?: boolean;
+}) {
   return (
     <div className="flex items-center gap-3 rounded-md border border-border-subtle px-4 py-4">
       <span aria-hidden="true" className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-owed-subtle text-owed">
-        <CircleCheck className="size-5" />
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round" className="size-5">
+          <path
+            d="M5 12.5l4.5 4.5L19 7.5"
+            pathLength={1}
+            className={celebrate ? "animate-draw [stroke-dasharray:1] motion-reduce:animate-none" : undefined}
+          />
+        </svg>
       </span>
       <div>
         <p className="font-semibold">All settled up!</p>
         <p className="text-sm text-text-secondary">{message}</p>
+        {payments && payments.count > 0 && (
+          <p className="mt-1 text-sm text-text-secondary">
+            {payments.count} {payments.count === 1 ? "payment" : "payments"} ·{" "}
+            <Amount minor={payments.moved} currency={payments.currency} className="text-text-primary" /> moved
+          </p>
+        )}
       </div>
     </div>
   );

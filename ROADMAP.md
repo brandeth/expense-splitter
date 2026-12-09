@@ -16,9 +16,9 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 | 2 | Domain engine | Done |
 | 3 | Data layer and authentication | Done |
 | 4 | Groups and group dashboard | Done |
-| 5 | Currency integration | Done, except saving rates (Phases 6-7) |
+| 5 | Currency integration | Done |
 | 6 | Expense entry | In progress |
-| 7 | Settlement flow | In progress |
+| 7 | Settlement flow | Done |
 | 8 | Categories and filtering | Not started |
 | 9 | Guest mode and landing page | Not started |
 | 10 | Quality pass and launch | Not started |
@@ -123,7 +123,7 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 - [x] Server-side rate fetching. The browser never calls the provider directly.
 - [x] Rate caching (hourly to daily) using the framework's caching APIs (read the bundled Cache Components docs first)
 - [x] Fallback to the last cached rate with a "rates may be outdated" notice, without blocking entry
-- [ ] Store the rate on each expense and settlement, and support a manual override. Expenses save their rate and override flag (Phase 6), and editing keeps the saved rate; settlements follow with settle-up (Phase 7).
+- [x] Store the rate on each expense and settlement, and support a manual override. Expenses save their rate and override flag (Phase 6), and editing keeps the saved rate; payments save their rate too (Phase 7).
 - [x] Show original and converted amounts, with currency codes explained (`<abbr>` or an `aria-label`)
 
 **Done when:** a JPY expense in a USD group converts with a live rate, the rate stays fixed after save, and turning off the API still lets you add expenses. (Checked end to end once Phase 6 can save expenses; the outage path is covered by `lib/data/rates.test.ts` and the `/dev/ui` gallery.)
@@ -149,11 +149,11 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 **Spec:** `spec/design-challenges.md` #3, `spec/core-requirements.md` (6), `guidance/patterns.md` (settlement flow)
 
 - [x] **Design check-in first:** how suggestions are presented, the record-payment flow, partial payments, and the "all settled up" moment (a confirm dialog from each suggestion plus a manual "Record a payment", live remainder, optional other currency, delete-only fixes, a quiet success state; see the README)
-- [ ] Pairwise suggestions, with no nudges for amounts under $1
-- [ ] Record a settlement from a suggestion in one tap, with the amount and date editable for partial payments
-- [ ] Settlements shown in the timeline, visually distinct from expenses
-- [ ] Balances update immediately, and the result is announced through an `aria-live` region
-- [ ] A celebratory "all settled up" state
+- [x] Pairwise suggestions, with no nudges for amounts under $1 (small debts stay listed quietly, with a smaller Record button, and the overview never nudges about them)
+- [x] Record a settlement from a suggestion in one tap, with the amount and date editable for partial payments (plus "Record a different payment" for any valid pair, and payments in another currency with a stored rate)
+- [x] Settlements shown in the timeline, visually distinct from expenses, with Delete in the expanded row
+- [x] Balances update immediately, and the result is announced through an `aria-live` region (the confirmation toast; the remainder in the dialog is live too)
+- [x] A celebratory "all settled up" state (the check draws in when a payment gets the group there, static with reduced motion)
 
 **Done when:** a partial settlement leaves the correct remainder, a group can be settled to zero, and the outcome is announced to screen readers.
 
