@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireLiveUser } from "@/lib/data/auth";
+import { addCategory } from "@/lib/data/categories";
 import { createExpense, deleteExpense, updateExpense } from "@/lib/data/expenses";
 import { getGroup } from "@/lib/data/groups";
 import {
@@ -12,6 +13,7 @@ import {
   type ExpenseFieldErrors,
   type ExpenseFormValues,
 } from "@/lib/domain/expense-input";
+import { resolveCategory } from "@/lib/domain/categories";
 import type { SplitType } from "@/lib/domain/types";
 
 /** `done` changes on every success, so the form can announce it and move on. */
@@ -86,7 +88,18 @@ export async function saveExpenseAction(
   });
   if (!parsed.ok) return { fieldErrors: parsed.errors, error: summarize(parsed.errors) };
 
-  const input = { ...parsed.expense, spentAt: spentAtFor(parsed.expense.date, now, existing?.date) };
+  // A typed category matches an existing one regardless of case; a new one is saved for the group.
+  const category = resolveCategory(group, parsed.expense.category);
+  if (category.isNew) {
+    const added = await addCategory(groupId, category.name);
+    if (!added.ok) return { error: added.message };
+  }
+
+  const input = {
+    ...parsed.expense,
+    category: category.name,
+    spentAt: spentAtFor(parsed.expense.date, now, existing?.date),
+  };
   const result = expenseId ? await updateExpense(groupId, expenseId, input) : await createExpense(groupId, input);
   if (!result.ok) return { error: result.message };
   refresh(groupId);

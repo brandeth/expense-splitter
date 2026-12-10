@@ -3,8 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireLiveUser } from "@/lib/data/auth";
+import { addCategory, deleteCategory, renameCategory } from "@/lib/data/categories";
 import { addMember, deleteGroup, getGroup, removeMember, updateGroupDetails } from "@/lib/data/groups";
 import { computeBalances, isSettled } from "@/lib/domain/balances";
+import { validateCategoryName } from "@/lib/domain/categories";
 import { activeMembers } from "@/lib/domain/dashboard";
 import {
   hasErrors,
@@ -27,6 +29,8 @@ export type DetailsState = {
 };
 export type MemberState = { error?: string; fieldErrors?: MemberErrors; values?: MemberInput; done?: number };
 export type ActionState = { error?: string; done?: number };
+/** `name` is the saved name, for the confirmation. */
+export type CategoryState = { error?: string; done?: number; name?: string };
 
 const GONE = "This group no longer exists, or you no longer have access to it.";
 
@@ -131,4 +135,49 @@ export async function deleteGroupAction(groupId: string): Promise<ActionState> {
   if (!result.ok) return { error: result.message };
   revalidatePath("/groups", "layout");
   redirect("/groups");
+}
+
+/** Adds a custom category to the group. */
+export async function addCategoryAction(groupId: string, _prev: CategoryState, formData: FormData): Promise<CategoryState> {
+  await requireLiveUser();
+  const group = await getGroup(groupId);
+  if (!group) return { error: GONE };
+
+  const check = validateCategoryName(group, text(formData, "name"));
+  if (!check.ok) return { error: check.message };
+  const result = await addCategory(groupId, check.name);
+  if (!result.ok) return { error: result.message };
+  refresh(groupId);
+  return { done: Date.now(), name: check.name };
+}
+
+/** Renames a custom category; its expenses follow. */
+export async function renameCategoryAction(
+  groupId: string,
+  categoryId: string,
+  _prev: CategoryState,
+  formData: FormData,
+): Promise<CategoryState> {
+  await requireLiveUser();
+  const group = await getGroup(groupId);
+  if (!group) return { error: GONE };
+  const category = group.categories?.find((c) => c.id === categoryId);
+  if (!category) return { error: "This category was already deleted." };
+
+  const check = validateCategoryName(group, text(formData, "name"), category.name);
+  if (!check.ok) return { error: check.message };
+  if (check.name === category.name) return { done: Date.now(), name: check.name };
+  const result = await renameCategory(groupId, categoryId, check.name);
+  if (!result.ok) return { error: result.message };
+  refresh(groupId);
+  return { done: Date.now(), name: check.name };
+}
+
+/** Deletes a custom category; its expenses move to Other. */
+export async function deleteCategoryAction(groupId: string, categoryId: string): Promise<ActionState> {
+  await requireLiveUser();
+  const result = await deleteCategory(groupId, categoryId);
+  if (!result.ok) return { error: result.message };
+  refresh(groupId);
+  return { done: Date.now() };
 }

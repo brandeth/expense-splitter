@@ -176,32 +176,67 @@ export function CategoryBreakdown({
   currency,
   title = "Spending by category",
   titleId,
+  filteredBy,
+  hrefFor,
+  selected,
 }: {
   rows: CategoryTotal[];
   currency: string;
   title?: string;
   titleId: string;
+  /** The active filters in words, when the rows only cover matching expenses. */
+  filteredBy?: string[];
+  /** Makes each row a link that filters the activity to that category. */
+  hrefFor?: (category: string) => string;
+  /** The category the activity is filtered to, marked as current. */
+  selected?: string | null;
 }) {
   const total = rows.reduce((sum, row) => sum + row.amount, 0);
+  const filtered = Boolean(filteredBy?.length);
+  const description =
+    rows.length > 0
+      ? `${formatMoney(total, currency)} in total${filtered ? `, filtered: ${filteredBy!.join(" · ")}` : ""}`
+      : undefined;
   return (
-    <Card title={title} titleId={titleId} description={rows.length > 0 ? `${formatMoney(total, currency)} in total` : undefined}>
+    <Card title={title} titleId={titleId} description={description}>
       {rows.length === 0 ? (
-        <p className="text-sm text-text-secondary">Categories show up here once there are expenses.</p>
+        <p className="text-sm text-text-secondary">
+          {filtered ? "No expenses match these filters." : "Categories show up here once there are expenses."}
+        </p>
       ) : (
-        <ul className="flex flex-col gap-3">
-          {rows.map((row) => (
-            <li key={row.category}>
-              <div className="flex items-center gap-2.5 text-sm">
-                <CategoryIcon category={row.category} className="size-7" />
-                <span className="min-w-0 flex-1 truncate">{row.category}</span>
-                <Amount minor={row.amount} currency={currency} className="font-medium" />
-                <span className="figures w-12 text-right text-xs text-text-secondary">{percent.format(row.permille / 1000)}</span>
-              </div>
-              <div aria-hidden="true" className="mt-1.5 ml-9.5 h-1 overflow-hidden rounded-full bg-bg-tertiary">
-                <div className="h-full rounded-full bg-accent" style={{ width: `${row.permille / 10}%` }} />
-              </div>
-            </li>
-          ))}
+        <ul className="flex flex-col gap-1">
+          {rows.map((row) => {
+            const content = (
+              <>
+                <div className="flex items-center gap-2.5 text-sm">
+                  <CategoryIcon category={row.category} className="size-7" />
+                  <span className="min-w-0 flex-1 truncate">{row.category}</span>
+                  <Amount minor={row.amount} currency={currency} className="font-medium" />
+                  <span className="figures w-12 text-right text-xs text-text-secondary">{percent.format(row.permille / 1000)}</span>
+                </div>
+                <div aria-hidden="true" className="mt-1.5 ml-9.5 h-1 overflow-hidden rounded-full bg-bg-tertiary">
+                  <div className="h-full rounded-full bg-accent" style={{ width: `${row.permille / 10}%` }} />
+                </div>
+              </>
+            );
+            return (
+              <li key={row.category}>
+                {hrefFor ? (
+                  <Link
+                    href={hrefFor(row.category)}
+                    scroll={false}
+                    aria-current={selected === row.category ? "true" : undefined}
+                    title={`Show only ${row.category}`}
+                    className="block rounded-md px-2 py-1.5 transition-colors hover:bg-bg-tertiary aria-[current]:bg-accent-subtle"
+                  >
+                    {content}
+                  </Link>
+                ) : (
+                  <div className="px-2 py-1.5">{content}</div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </Card>

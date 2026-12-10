@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { HandCoins, Plus, Receipt, Scale, Settings, UserPlus, Wallet } from "lucide-react";
+import { HandCoins, Plus, Receipt, Scale, SearchX, Settings, UserPlus, Wallet } from "lucide-react";
+import { ActivityFilters } from "@/components/dashboard/activity-filters";
 import { ActivityList } from "@/components/dashboard/activity-list";
 import { CategoryBreakdown, MemberBalances } from "@/components/dashboard/balance-cards";
 import { Card, StatCard } from "@/components/dashboard/card";
@@ -26,7 +27,18 @@ import {
   memberBalances,
   yourPosition,
 } from "@/lib/domain/dashboard";
+import { groupCategories } from "@/lib/domain/categories";
 import { utcToday } from "@/lib/domain/expense-input";
+import {
+  applyFilter,
+  describeFilter,
+  filterChips,
+  filterQuery,
+  isFiltering,
+  monthPresets,
+  parseFilter,
+  type SearchParams,
+} from "@/lib/domain/filters";
 import type { Group } from "@/lib/domain/types";
 import { findGroup, loadGroup, placeholderParams } from "./load-group";
 
@@ -38,23 +50,35 @@ export async function generateMetadata({ params }: PageProps<"/groups/[groupId]"
   return { title: group?.name ?? "Group not found" };
 }
 
-export default function GroupPage({ params }: PageProps<"/groups/[groupId]">) {
+export default function GroupPage({ params, searchParams }: PageProps<"/groups/[groupId]">) {
   return (
     <Suspense fallback={<GroupSkeleton />}>
-      <GroupDashboard params={params} />
+      <GroupDashboard params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function GroupDashboard({ params }: { params: Promise<{ groupId: string }> }) {
+async function GroupDashboard({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ groupId: string }>;
+  searchParams: Promise<SearchParams>;
+}) {
   const group = await loadGroup(params);
-  const [user, now, rates] = await Promise.all([requireUser(), getNow(), getExchangeRates()]);
+  const [user, now, rates, query] = await Promise.all([requireUser(), getNow(), getExchangeRates(), searchParams]);
+
+  // Filters narrow the activity and the category breakdown; balances and settle-up always cover the whole group.
+  const filter = parseFilter(query, group);
+  const filtering = isFiltering(filter);
+  const filtered = applyFilter(group, filter);
+  const groupHref = `/groups/${group.id}`;
 
   const members = activeMembers(group);
   const summary = summarizeGroup(group);
   const you = yourPosition(group, user.id);
   const suggestions = groupSuggestions(group, user.id);
-  const feed = activityFeed([group]);
+  const feed = activityFeed([filtered]);
   const settingsHref = `/groups/${group.id}/settings`;
   const addHref = `/groups/${group.id}/expenses/new`;
 
@@ -151,8 +175,26 @@ async function GroupDashboard({ params }: { params: Promise<{ groupId: string }>
             </Card>
 
           <Card title="Activity" titleId="activity" description="Expenses and payments, newest first." bodyClassName="px-3 pb-3 sm:px-4">
+            {group.expenses.length + group.settlements.length > 0 && (
+              <ActivityFilters
+                basePath={groupHref}
+                filter={filter}
+                categories={groupCategories(group)}
+                members={group.members.map((member) => ({
+                  id: member.id,
+                  label: member.userId === user.id ? "You" : member.removedAt ? `${member.name} (left)` : member.name,
+                }))}
+                presets={monthPresets(group)}
+                chips={filterChips(group, filter, user.id)}
+                shown={filtered.expenses.length}
+                total={group.expenses.length}
+                paymentsHidden={Boolean(filter.category) && group.settlements.length > 0}
+              />
+            )}
             {feed.length > 0 ? (
               <ActivityList items={feed} userId={user.id} now={now} editable focusAfterDeleteId="activity" />
+            ) : filtering ? (
+              <NoMatches clearHref={groupHref} />
             ) : (
               <NoActivity settingsHref={settingsHref} addHref={addHref} soloGroup={members.length < 2} />
             )}
@@ -166,7 +208,16 @@ async function GroupDashboard({ params }: { params: Promise<{ groupId: string }>
             userId={user.id}
             manageHref={`${settingsHref}#members`}
           />
-          <CategoryBreakdown rows={categoryBreakdown([group])} currency={group.currency} titleId="breakdown" />
+          <CategoryBreakdown
+            rows={categoryBreakdown([filtered])}
+            currency={group.currency}
+            titleId="breakdown"
+            filteredBy={filtering ? describeFilter(group, filter, user.id) : undefined}
+            hrefFor={(category) =>
+              `${groupHref}${filterQuery({ ...filter, category: category === filter.category ? null : category })}`
+            }
+            selected={filter.category}
+          />
         </div>
       </div>
       {/* Room for the floating Add expense button, so it never covers the last row. */}
@@ -184,6 +235,19 @@ function countNote(group: Group) {
   const expenses = `${group.expenses.length} ${group.expenses.length === 1 ? "expense" : "expenses"}`;
   if (group.settlements.length === 0) return expenses;
   return `${expenses}, ${group.settlements.length} ${group.settlements.length === 1 ? "payment" : "payments"}`;
+}
+
+function NoMatches({ clearHref }: { clearHref: string }) {
+  return (
+    <div className="flex flex-col items-center px-4 py-10 text-center">
+      <SearchX aria-hidden="true" className="size-6 text-text-tertiary" />
+      <p className="mt-3 font-semibold">Nothing matches these filters</p>
+      <p className="mt-1 max-w-sm text-sm text-text-secondary">Try a wider date range, or remove a filter.</p>
+      <Link href={clearHref} scroll={false} className={buttonStyles({ variant: "secondary", className: "mt-4" })}>
+        Clear filters
+      </Link>
+    </div>
+  );
 }
 
 function NoActivity({

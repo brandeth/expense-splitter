@@ -21,7 +21,8 @@ const GROUP_SELECT = `id, name, description, currency, created_at, created_by,
   members:group_members(id, user_id, name, email, avatar_color, position, removed_at),
   expenses(id, description, amount, currency, exchange_rate, exchange_rate_overridden, paid_by, split_type,
     spent_at, category, notes, recurring, splits:expense_splits(member_id, amount, shares, percentage)),
-  settlements(id, from_member, to_member, amount, currency, exchange_rate, settled_at)`;
+  settlements(id, from_member, to_member, amount, currency, exchange_rate, settled_at),
+  categories(id, name)`;
 
 /**
  * All of the user's groups with everything in them, newest first, in one

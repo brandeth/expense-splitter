@@ -19,7 +19,7 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 | 5 | Currency integration | Done |
 | 6 | Expense entry | In progress |
 | 7 | Settlement flow | Done |
-| 8 | Categories and filtering | Not started |
+| 8 | Categories and filtering | Done |
 | 9 | Guest mode and landing page | Not started |
 | 10 | Quality pass and launch | Not started |
 | 11 | Stretch features | Not started |
@@ -162,9 +162,9 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 **Goal:** organize spending and break it down.
 **Spec:** `spec/core-requirements.md` (8)
 
-- [ ] 9 predefined categories with icons, plus custom categories per group or user
-- [ ] Filters by category, date range and member (payer or participant) that combine
-- [ ] Spending breakdown by category, with totals and percentages
+- [x] 9 predefined categories with icons, plus custom categories per group or user (per group: added from the expense form or Settings, renamed and deleted in Settings, one shared tag icon)
+- [x] Filters by category, date range and member (payer or participant) that combine (a filter bar above Activity, kept in the URL, with removable chips and an announced count)
+- [x] Spending breakdown by category, with totals and percentages (follows the filters; each category links to filter Activity)
 
 **Done when:** a combined filter such as "Food & Drink in March paid by Alex" returns the right expenses, and custom categories work in filters and in the breakdown.
 

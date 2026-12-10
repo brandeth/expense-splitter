@@ -151,6 +151,22 @@ describe("toDomainGroup", () => {
     expect(toDomainGroup(shuffled)).toEqual(toDomainGroup(row));
   });
 
+  it("lists custom categories A-Z, and leaves them out when there are none", () => {
+    const [row] = rowsFromPayload(payload);
+    expect(toDomainGroup(row)).not.toHaveProperty("categories");
+    const group = toDomainGroup({
+      ...row,
+      categories: [
+        { id: "c2", name: "Gifts" },
+        { id: "c1", name: "Coffee" },
+      ],
+    });
+    expect(group.categories).toEqual([
+      { id: "c1", name: "Coffee" },
+      { id: "c2", name: "Gifts" },
+    ]);
+  });
+
   it("maps nulls to missing fields and numeric strings to numbers", () => {
     const [row] = rowsFromPayload(payload);
     const expense = {

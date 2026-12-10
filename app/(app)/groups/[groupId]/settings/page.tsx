@@ -9,6 +9,7 @@ import {
   ReceiptText,
   Scale,
   SlidersHorizontal,
+  Tags,
   TriangleAlert,
   Users,
   Wallet,
@@ -18,6 +19,7 @@ import {
 import { Card, StatTile } from "@/components/dashboard/card";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { PanelSkeleton } from "@/components/dashboard/skeletons";
+import { CategorySettings } from "@/components/groups/category-settings";
 import { AddMemberButton, DeleteGroup, DetailsForm, MemberList } from "@/components/groups/group-settings";
 import { Amount } from "@/components/ui/amount";
 import { buttonStyles } from "@/components/ui/button";
@@ -63,7 +65,7 @@ async function Settings({ params }: { params: Promise<{ groupId: string }> }) {
         <ArrowLeft aria-hidden="true" className="size-4" />
         {group.name}
       </Link>
-      <PageHeader title="Group settings" description="Details, members, and deleting the group." />
+      <PageHeader title="Group settings" description="Details, members, categories, and deleting the group." />
 
       {/*
         One column on small screens, in reading order. From xl, details sit on the
@@ -123,6 +125,25 @@ async function Settings({ params }: { params: Promise<{ groupId: string }> }) {
               balance: balances.get(member.id) ?? 0,
               isYou: member.userId === user.id,
               hasAccount: Boolean(member.userId),
+            }))}
+          />
+        </Card>
+
+        <Card
+          id="categories"
+          title="Categories"
+          titleId="categories-heading"
+          icon={Tags}
+          description="Custom categories for this group, alongside the nine built-in ones (Food & Drink, Transport and so on)."
+          className="xl:col-span-2 xl:row-start-5 xl:mt-3"
+        >
+          <CategorySettings
+            groupId={group.id}
+            headingId="categories-heading"
+            categories={(group.categories ?? []).map((category) => ({
+              id: category.id,
+              name: category.name,
+              expenseCount: group.expenses.filter((expense) => expense.category === category.name).length,
             }))}
           />
         </Card>
