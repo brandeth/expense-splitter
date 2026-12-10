@@ -26,6 +26,7 @@ import {
   type SplitPreview,
   type ValueSplitType,
 } from "@/lib/domain/expense-input";
+import { CATEGORY_MAX } from "@/lib/domain/categories";
 import { describeEqualSplit } from "@/lib/domain/splits";
 import type { SplitType } from "@/lib/domain/types";
 import { formatMoney } from "@/lib/money/format";
@@ -96,6 +97,15 @@ export function ExpenseForm({
   const [description, setDescription] = useState(initial.description);
   const [date, setDate] = useState(initial.date);
   const [category, setCategory] = useState(initial.category);
+  // A new custom category being typed (null while picking from the list). Saved with the expense.
+  const [newCategory, setNewCategory] = useState<string | null>(null);
+  const newCategoryRef = useRef<HTMLInputElement>(null);
+  const focusNewCategory = useRef(false);
+  useEffect(() => {
+    if (newCategory === null || !focusNewCategory.current) return;
+    focusNewCategory.current = false;
+    newCategoryRef.current?.focus();
+  }, [newCategory]);
   const [notes, setNotes] = useState(initial.notes);
   const [showNotes, setShowNotes] = useState(initial.notes !== "");
   const [paidBy, setPaidBy] = useState(initial.paidBy);
@@ -212,19 +222,44 @@ export function ExpenseForm({
             />
             <SelectField
               label="Category"
-              name="category"
+              name={newCategory === null ? "category" : undefined}
               required
-              value={category}
-              onChange={(event) => setCategory(event.target.value)}
-              error={errors?.category}
+              value={newCategory === null ? category : NEW_CATEGORY}
+              onChange={(event) => {
+                if (event.target.value === NEW_CATEGORY) {
+                  focusNewCategory.current = true;
+                  setNewCategory("");
+                } else {
+                  setNewCategory(null);
+                  setCategory(event.target.value);
+                }
+              }}
+              error={newCategory === null ? errors?.category : undefined}
             >
               {categories.map((option) => (
                 <option key={option} value={option}>
                   {option}
                 </option>
               ))}
+              <option value={NEW_CATEGORY}>New category…</option>
             </SelectField>
           </div>
+
+          {newCategory !== null && (
+            <TextField
+              ref={newCategoryRef}
+              label="New category name"
+              name="category"
+              required
+              maxLength={CATEGORY_MAX}
+              autoComplete="off"
+              placeholder="Coffee, Gifts, Pets…"
+              hint="Saved for everyone in this group when you save the expense."
+              value={newCategory}
+              onChange={(event) => setNewCategory(event.target.value)}
+              error={errors?.category}
+            />
+          )}
 
           {showNotes ? (
             <TextAreaField
@@ -394,6 +429,9 @@ function MemberLabel({ member }: { member: ExpenseFormMember }) {
     </span>
   );
 }
+
+/** The category list's last option, which turns into a text field for a new custom category. */
+const NEW_CATEGORY = "__new__";
 
 const VALUE_LABELS: Record<ValueSplitType, (name: string) => string> = {
   exact: (name) => `Amount for ${name}`,

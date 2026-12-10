@@ -1,4 +1,4 @@
-import type { Expense, Group, Member, RecurringFrequency, Settlement, SplitType } from "@/lib/domain/types";
+import type { CustomCategory, Expense, Group, Member, RecurringFrequency, Settlement, SplitType } from "@/lib/domain/types";
 
 /**
  * Pure conversions between database rows and domain types. No Supabase client
@@ -62,7 +62,10 @@ export type GroupRow = {
   members: MemberRow[];
   expenses: ExpenseRow[];
   settlements: SettlementRow[];
+  categories?: CategoryRow[];
 };
+
+export type CategoryRow = { id: string; name: string };
 
 // ---------------------------------------------------------------------------
 // Rows -> domain
@@ -124,6 +127,10 @@ export function toDomainGroup(row: GroupRow): Group {
       date: settlement.settled_at,
     }));
 
+  const categories: CustomCategory[] = [...(row.categories ?? [])]
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((category) => ({ id: category.id, name: category.name }));
+
   return {
     id: row.id,
     name: row.name,
@@ -134,6 +141,7 @@ export function toDomainGroup(row: GroupRow): Group {
     members: members.map(toDomainMember),
     expenses,
     settlements,
+    ...(categories.length > 0 ? { categories } : {}),
   };
 }
 

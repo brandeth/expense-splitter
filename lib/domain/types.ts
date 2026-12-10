@@ -85,6 +85,14 @@ export interface Group {
   members: Member[];
   expenses: Expense[];
   settlements: Settlement[];
+  /** The group's custom categories, by name. The predefined ones aren't listed. */
+  categories?: CustomCategory[];
+}
+
+/** A category a group added to the predefined list. */
+export interface CustomCategory {
+  id: string;
+  name: string;
 }
 
 export interface SampleData {

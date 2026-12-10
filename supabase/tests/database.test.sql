@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(34);
+select plan(42);
 
 -- Two accounts and a guest.
 insert into auth.users (id, aud, role, email, is_anonymous)
@@ -162,6 +162,42 @@ select is(
   (select count(*)::int from public.expense_splits where group_id = '10000000-0000-4000-8000-000000000001'),
   2, 'deleting an expense removes only its own splits');
 
+-- Custom categories: renaming and deleting carry the group's expenses along.
+select lives_ok(
+  $$
+    insert into public.categories (group_id, name) values ('10000000-0000-4000-8000-000000000001', 'Coffee');
+    select public.create_expense('10000000-0000-4000-8000-000000000001', 'Flat white', 450, 'USD', 1, false,
+      '20000000-0000-4000-8000-000000000001', 'equal', now(), 'Coffee', null,
+      '[{"member_id": "20000000-0000-4000-8000-000000000001", "amount": 450}]'::jsonb);
+    set constraints all immediate;
+    set constraints all deferred;
+  $$,
+  'a custom category can be added and used');
+select throws_ok(
+  $$ insert into public.categories (group_id, name) values ('10000000-0000-4000-8000-000000000001', 'COFFEE') $$,
+  '23505', null, 'category names are unique per group, ignoring case');
+select lives_ok(
+  $$
+    select public.rename_category('10000000-0000-4000-8000-000000000001',
+      (select id from public.categories where name = 'Coffee'), ' Cafés ')
+  $$,
+  'rename_category renames a custom category');
+select is(
+  (select category from public.expenses where description = 'Flat white'),
+  'Cafés', 'rename_category moves its expenses to the new name');
+select throws_ok(
+  $$ select public.rename_category('10000000-0000-4000-8000-000000000001', gen_random_uuid(), 'Ghost') $$,
+  'P0002', null, 'rename_category reports a category that does not exist');
+select lives_ok(
+  $$
+    select public.delete_category('10000000-0000-4000-8000-000000000001',
+      (select id from public.categories where name = 'Cafés'))
+  $$,
+  'delete_category deletes a custom category');
+select is(
+  (select category from public.expenses where description = 'Flat white'),
+  'Other', 'delete_category moves its expenses to Other');
+
 -- Ben sees nothing of Ana's and can't write into her group.
 select set_config('request.jwt.claims', '{"sub": "b0000000-0000-4000-8000-00000000000b", "role": "authenticated"}', true);
 
@@ -185,6 +221,9 @@ select throws_ok(
       '[{"member_id": "20000000-0000-4000-8000-000000000001", "amount": 100}]'::jsonb)
   $$,
   '42501', null, 'Ben cannot add an expense to Ana''s group');
+select throws_ok(
+  $$ select public.delete_category('10000000-0000-4000-8000-000000000001', gen_random_uuid()) $$,
+  'P0002', null, 'Ben cannot delete categories in Ana''s group');
 
 -- Signed-out visitors (anon role) see nothing.
 reset role;
