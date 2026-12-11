@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2, Utensils } from "lucide-react";
 import { Amount } from "@/components/ui/amount";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -96,11 +96,23 @@ export default function UiPage() {
             <option value="JPY">¥ JPY</option>
             <option value="EUR">€ EUR</option>
           </SelectField>
+          <SelectField label="Category (with an icon)" defaultValue="Food & Drink" icon={<Utensils />}>
+            <option>Food & Drink</option>
+            <option>Transport</option>
+          </SelectField>
           <TextAreaField
             label="Description"
             className="sm:col-span-2"
             hint="Optional. Who's in it, or what it's for."
             placeholder="Two weeks in Tokyo and Kyoto"
+          />
+          <TextAreaField
+            label="Note, growing with its text"
+            optional
+            className="sm:col-span-2"
+            rows={1}
+            maxRows={6}
+            placeholder="e.g. Paid with the group card"
           />
         </div>
       </Section>

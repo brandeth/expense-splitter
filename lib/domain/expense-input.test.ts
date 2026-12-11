@@ -10,9 +10,10 @@ import {
   prefillValues,
   previewSplit,
   spentAtFor,
-  utcToday,
+  sumSplitValues,
   type ExpenseContext,
   type ExpenseFormValues,
+  utcToday,
 } from "./expense-input";
 import type { Group } from "./types";
 
@@ -318,5 +319,28 @@ describe("categories", () => {
     expect(categoryOptions(group, "Pets").at(-1)).toBe("Pets");
     expect(lastUsedCategory(group)).toBe("Furniture");
     expect(lastUsedCategory({ ...group, expenses: [] })).toBeNull();
+  });
+});
+
+describe("sumSplitValues", () => {
+  const ids = ["a", "b", "c"];
+
+  it("adds exact amounts in minor units, blanks counting as zero", () => {
+    expect(sumSplitValues("exact", { a: "12.50", b: "7.5" }, ids, "USD")).toBe(2000);
+    expect(sumSplitValues("exact", { a: "1,200", b: "300" }, ids, "JPY")).toBe(1500);
+  });
+
+  it("adds percentages without floating-point noise", () => {
+    expect(sumSplitValues("percentage", { a: "33.33", b: "33.33", c: "33.33" }, ids, "USD")).toBe(99.99);
+    expect(sumSplitValues("percentage", { a: "0.1", b: "0.2" }, ids, "USD")).toBe(0.3);
+  });
+
+  it("adds shares, counting only the people in the split", () => {
+    expect(sumSplitValues("shares", { a: "2", b: "1", c: "1", gone: "5" }, ids, "USD")).toBe(4);
+  });
+
+  it("is null while any value can't be read", () => {
+    expect(sumSplitValues("percentage", { a: "40", b: "abc" }, ids, "USD")).toBeNull();
+    expect(sumSplitValues("exact", { a: "1.234" }, ids, "USD")).toBeNull();
   });
 });

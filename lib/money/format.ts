@@ -49,3 +49,26 @@ export function formatMoneySpoken(
 ): string {
   return formatter(currency, signDisplay, "name").format(toMajor(minor, currency));
 }
+
+const symbols = new Map<string, string>();
+
+/**
+ * The short symbol for a currency, for a prefix inside an amount field:
+ * "$" (USD, and also CAD, AUD and MXN, where the currency picker beside it
+ * says which), "¥", "€", "£", "₹", "CHF". Falls back to the code.
+ */
+export function currencySymbol(currency: string): string {
+  let symbol = symbols.get(currency);
+  if (symbol === undefined) {
+    try {
+      symbol =
+        new Intl.NumberFormat(DISPLAY_LOCALE, { style: "currency", currency, currencyDisplay: "narrowSymbol" })
+          .formatToParts(0)
+          .find((part) => part.type === "currency")?.value ?? currency;
+    } catch {
+      symbol = currency;
+    }
+    symbols.set(currency, symbol);
+  }
+  return symbol;
+}

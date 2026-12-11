@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatMoney, formatMoneySpoken } from "./format";
+import { currencySymbol, formatMoney, formatMoneySpoken } from "./format";
 
 describe("formatMoney", () => {
   it("formats with symbol, grouping and the right decimals", () => {
@@ -33,5 +33,23 @@ describe("formatMoneySpoken", () => {
   it("tells yen and yuan apart, which the symbol alone doesn't", () => {
     expect(formatMoneySpoken(1000, "JPY")).not.toBe(formatMoneySpoken(100000, "CNY"));
     expect(formatMoneySpoken(100000, "CNY")).toBe("1,000.00 Chinese yuan");
+  });
+});
+
+describe("currencySymbol", () => {
+  it.each([
+    ["USD", "$"],
+    ["CAD", "$"],
+    ["JPY", "¥"],
+    ["EUR", "€"],
+    ["GBP", "£"],
+    ["INR", "₹"],
+    ["CHF", "CHF"],
+  ])("%s -> %s", (code, symbol) => {
+    expect(currencySymbol(code)).toBe(symbol);
+  });
+
+  it("falls back to the code for something Intl doesn't know", () => {
+    expect(currencySymbol("NOPE")).toBe("NOPE");
   });
 });
