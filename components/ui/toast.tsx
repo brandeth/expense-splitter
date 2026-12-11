@@ -1,18 +1,24 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { CircleAlert, CircleCheck, Info, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 type ToastTone = "info" | "success" | "error";
 
-type Toast = { id: number; title: string; description?: string; tone: ToastTone };
+/** A link in a toast. Whatever it offers must also be reachable elsewhere, since toasts time out. */
+type ToastAction = { label: string; href: string };
 
-type ToastInput = { title: string; description?: string; tone?: ToastTone };
+type Toast = { id: number; title: string; description?: string; tone: ToastTone; action?: ToastAction };
+
+type ToastInput = { title: string; description?: string; tone?: ToastTone; action?: ToastAction };
 
 const ToastContext = createContext<((toast: ToastInput) => void) | null>(null);
 
 const DURATION_MS = 5000;
+/** Toasts with a link stay longer, and pause while hovered or focused. */
+const ACTION_DURATION_MS = 10000;
 
 const icons = { info: Info, success: CircleCheck, error: CircleAlert } as const;
 const iconColors = { info: "text-accent", success: "text-success", error: "text-error" } as const;
@@ -59,18 +65,37 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
 function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: number) => void }) {
   const Icon = icons[toast.tone];
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => onDismiss(toast.id), DURATION_MS);
+    if (paused) return;
+    const timer = window.setTimeout(() => onDismiss(toast.id), toast.action ? ACTION_DURATION_MS : DURATION_MS);
     return () => window.clearTimeout(timer);
-  }, [toast.id, onDismiss]);
+  }, [toast.id, toast.action, onDismiss, paused]);
 
   return (
-    <div className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg border border-border bg-surface p-4 shadow-md">
+    <div
+      onPointerEnter={() => setPaused(true)}
+      onPointerLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false);
+      }}
+      className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg border border-border bg-surface p-4 shadow-md"
+    >
       <Icon aria-hidden="true" className={cn("mt-0.5 size-4 shrink-0", iconColors[toast.tone])} />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold">{toast.title}</p>
         {toast.description && <p className="mt-0.5 text-sm text-text-secondary">{toast.description}</p>}
+        {toast.action && (
+          <Link
+            href={toast.action.href}
+            onClick={() => onDismiss(toast.id)}
+            className="mt-2 inline-flex rounded-sm text-sm font-semibold text-accent underline-offset-4 hover:underline pointer-coarse:min-h-11 pointer-coarse:items-center"
+          >
+            {toast.action.label}
+          </Link>
+        )}
       </div>
       <button
         type="button"

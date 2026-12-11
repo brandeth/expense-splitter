@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireLiveUser } from "@/lib/data/auth";
 import { addCategory } from "@/lib/data/categories";
 import { createExpense, deleteExpense, updateExpense } from "@/lib/data/expenses";
+import { noteGuestChange } from "@/lib/data/guest";
 import { getGroup } from "@/lib/data/groups";
 import {
   expenseMembers,
@@ -74,7 +75,7 @@ export async function saveExpenseAction(
   _prev: ExpenseFormState,
   formData: FormData,
 ): Promise<ExpenseFormState> {
-  await requireLiveUser();
+  const user = await requireLiveUser();
   const group = await getGroup(groupId);
   if (!group) return { error: GONE };
   const existing = expenseId ? group.expenses.find((expense) => expense.id === expenseId) : undefined;
@@ -102,6 +103,7 @@ export async function saveExpenseAction(
   };
   const result = expenseId ? await updateExpense(groupId, expenseId, input) : await createExpense(groupId, input);
   if (!result.ok) return { error: result.message };
+  await noteGuestChange(user);
   refresh(groupId);
   return { done: now };
 }

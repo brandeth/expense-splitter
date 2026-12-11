@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { GuestNudge } from "./guest-nudge";
 import { MobileNav } from "./mobile-nav";
 import { SidebarContent } from "./sidebar";
 
@@ -20,6 +22,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <main id="main" tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">
         <div className="mx-auto w-full max-w-page px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</div>
       </main>
+
+      <Suspense fallback={null}>
+        <GuestNudge />
+      </Suspense>
     </div>
   );
 }

@@ -1,12 +1,15 @@
 import Link from "next/link";
-import { LogOut } from "lucide-react";
+import { Check, LogOut } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { IconButton } from "@/components/ui/button";
+import { buttonStyles, IconButton } from "@/components/ui/button";
 import { signOut } from "@/lib/auth/actions";
 import { getCurrentUser } from "@/lib/data/auth";
 
+/** What signing up unlocks, for guests. */
+const UNLOCKS = ["These groups and your changes", "Your own groups with real people", "Your data on any device"];
+
 /** Who's signed in, with sign-out. Guests get a gentle nudge to make an account. */
-export async function UserMenu() {
+export async function UserMenu({ id }: { id: string }) {
   const current = await getCurrentUser();
   if (!current) return null;
 
@@ -25,13 +28,23 @@ export async function UserMenu() {
         </form>
       </div>
       {current.isGuest && (
-        <p className="text-xs text-text-secondary">
-          Demo data resets after a day.{" "}
-          <Link href="/sign-up" className="font-semibold text-accent underline-offset-4 hover:underline">
+        <section aria-labelledby={`${id}-keep`} className="rounded-md border border-border bg-surface p-3">
+          <h2 id={`${id}-keep`} className="text-sm font-semibold">
+            Keep what you try
+          </h2>
+          <p className="mt-0.5 text-xs text-text-secondary">The demo resets after a day. An account keeps:</p>
+          <ul className="mt-2 space-y-1 text-xs">
+            {UNLOCKS.map((item) => (
+              <li key={item} className="flex items-start gap-1.5">
+                <Check aria-hidden="true" className="mt-px size-3.5 shrink-0 text-accent" />
+                {item}
+              </li>
+            ))}
+          </ul>
+          <Link href="/sign-up" className={buttonStyles({ size: "sm", className: "mt-3 w-full" })}>
             Create an account
-          </Link>{" "}
-          to keep your own groups.
-        </p>
+          </Link>
+        </section>
       )}
     </div>
   );

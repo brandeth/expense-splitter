@@ -45,7 +45,7 @@ export function SidebarContent({ navId }: { navId: string }) {
 
       <div className="flex flex-col gap-4 border-t border-border-subtle px-4 py-4">
         <Suspense fallback={<Skeleton className="h-10 w-full" />}>
-          <UserMenu />
+          <UserMenu id={`${navId}-account`} />
         </Suspense>
         <ThemeToggle />
       </div>

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireLiveUser } from "@/lib/data/auth";
 import { getGroup } from "@/lib/data/groups";
+import { noteGuestChange } from "@/lib/data/guest";
 import { createSettlement, deleteSettlement } from "@/lib/data/settlements";
 import { spentAtFor, utcToday } from "@/lib/domain/expense-input";
 import {
@@ -98,6 +99,7 @@ export async function recordPaymentAction(
     date: settledAt,
   });
 
+  await noteGuestChange(user);
   if (isAllSettled(after)) {
     return { done: now, title: "All settled up!", message: `${sentence} Everyone in ${group.name} is back to zero.` };
   }

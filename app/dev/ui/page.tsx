@@ -40,6 +40,7 @@ export default function UiPage() {
           <Button size="sm" variant="secondary">
             Small
           </Button>
+          <Button size="lg">Large</Button>
           <Button disabled>Disabled</Button>
           <IconButton label="Edit expense">
             <Pencil aria-hidden="true" />
