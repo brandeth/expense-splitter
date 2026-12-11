@@ -38,7 +38,7 @@ export function PanelSkeleton({ rows = 4 }: { rows?: number }) {
 
 export function DashboardSkeleton({ label }: { label: string }) {
   return (
-    <div aria-busy="true" aria-label={label} className="mt-6">
+    <div role="status" aria-busy="true" aria-label={label} className="mt-6">
       <StatRowSkeleton />
       <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_var(--detail-pane-width)]">
         <div className="flex flex-col gap-6">

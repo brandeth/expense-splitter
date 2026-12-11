@@ -14,6 +14,7 @@ import { GROUP_DESCRIPTION_MAX, GROUP_NAME_MAX, MAX_MEMBERS, MEMBER_NAME_MAX } f
 import { SUPPORTED_CURRENCIES } from "@/lib/money/currencies";
 import { useFocusFirstError } from "@/components/ui/use-focus-first-error";
 import { FormError } from "./form-error";
+import { resilient } from "@/lib/action-failure";
 
 type Row = { key: number; name: string; email: string };
 
@@ -35,7 +36,7 @@ const ROW_GRID =
  * arrow keys. Order decides who gets a leftover cent in an uneven split.
  */
 export function NewGroupForm({ defaultCurrency, yourName }: { defaultCurrency: string; yourName: string }) {
-  const [state, action] = useActionState(createGroupAction, initialState);
+  const [state, action] = useActionState(resilient(createGroupAction), initialState);
   const values = state.values;
   const errors = state.fieldErrors;
   const formRef = useRef<HTMLFormElement>(null);

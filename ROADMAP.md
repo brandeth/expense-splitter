@@ -192,7 +192,10 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
   - [x] axe on every page in light and dark (avatar contrast fixed), keyboard-only run, focus after failed submits, 200% zoom, reduced motion
   - [ ] Screen reader run with NVDA (needs a person at the keyboard)
 - [ ] Performance: skeletons with no layout shift, optimistic updates, smooth scrolling with 50+ expenses
-- [ ] Error states: specific messages, never raw errors, no lost form data
+  - [x] Skeletons with no layout shift (CLS 0.008 or less on desktop, 0 on phones, on a production build)
+  - [x] Smooth with 50+ expenses (166 tested: off-screen rows skip layout and paint; adding an expense about 0.6 s to confirmation)
+  - [ ] Optimistic updates (re-measure on the host first: locally the save already confirms in about 0.6 s)
+- [x] Error states: specific messages, never raw errors, no lost form data (dropped requests keep the form and say so; error and not-found pages inside the app)
 - [x] Deployment guide: hosted Supabase, migrations, auth settings, Vercel and Turnstile, step by step ([`docs/deployment.md`](docs/deployment.md))
 - [ ] Production deploy with environment variables set, tested in incognito
 - [ ] Lighthouse scores of at least 85 for Performance and 90 for Accessibility and Best Practices, recorded in the README

@@ -6,6 +6,7 @@ import { FormError } from "@/components/groups/form-error";
 import { Button } from "./button";
 import { Dialog } from "./dialog";
 import { useToast } from "./toast";
+import { attempt } from "@/lib/action-failure";
 
 /**
  * A small "Delete" for a row, with a confirmation dialog. Once the row is
@@ -53,7 +54,8 @@ export function ConfirmDeleteButton({
 
   function confirm() {
     startTransition(async () => {
-      const result = await onConfirm();
+      // A dropped request becomes the dialog's error, like a refusal, instead of an error screen.
+      const result = await attempt(onConfirm);
       if (result.error) {
         setError(result.error);
         return;

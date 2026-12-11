@@ -285,7 +285,7 @@ function NoActivity({
 
 function GroupSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading group">
+    <div role="status" aria-busy="true" aria-label="Loading group">
       <Skeleton className="h-8 w-64 max-w-full" />
       <Skeleton className="mt-2 h-5 w-96 max-w-full" />
       <Skeleton className="mt-3 h-7 w-72 max-w-full" />

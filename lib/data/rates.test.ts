@@ -5,7 +5,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 vi.mock("./time", () => ({ getNow: async () => Date.now() }));
 
-const RESPONSE = ["AUD", "CAD", "CHF", "CNY", "EUR", "GBP", "INR", "JPY", "MXN"].map((quote, i) => ({
+const RESPONSE = ["AUD", "CAD", "CHF", "CNY", "EUR", "GBP", "INR", "JPY", "MXN", "PHP"].map((quote, i) => ({
   date: "2026-12-08",
   base: "USD",
   quote,
@@ -40,7 +40,7 @@ describe("getExchangeRates", () => {
     const rates = await getExchangeRates();
     expect(rates.status).toBe("live");
     expect(String(fetchMock.mock.calls[0][0])).toBe(
-      "https://api.frankfurter.dev/v2/rates?base=USD&quotes=EUR,GBP,JPY,CAD,AUD,CHF,CNY,INR,MXN",
+      "https://api.frankfurter.dev/v2/rates?base=USD&quotes=EUR,GBP,JPY,CAD,AUD,CHF,CNY,INR,MXN,PHP",
     );
   });
 

@@ -57,8 +57,11 @@ export function ActivityList({
   return (
     <ul className="divide-y divide-border-subtle">
       {items.map((item) => (
-        // py-1 keeps the row's hover highlight off the dividers above and below.
-        <li key={`${item.kind}-${item.id}`} className="py-1">
+        // py-1 keeps the row's hover highlight off the dividers above and below. Rows off screen skip
+        // layout and paint (content-visibility), so a group with hundreds of expenses stays quick;
+        // they stay in the accessibility tree and find-in-page. The browser remembers each row's
+        // real height once seen ("auto"), so the scrollbar doesn't jump.
+        <li key={`${item.kind}-${item.id}`} className="py-1 [contain-intrinsic-size:auto_4.25rem] [content-visibility:auto]">
           {item.kind === "expense" ? (
             <ExpenseRow
               expense={item.expense}
@@ -86,9 +89,10 @@ export function ActivityList({
   );
 }
 
+// The focus ring is drawn inside the row: the row's <li> clips painting at its edge (content-visibility).
 const summaryStyles =
   "flex cursor-pointer list-none items-center gap-3 rounded-md px-2 py-2.5 transition-colors hover:bg-bg-tertiary " +
-  "[&::-webkit-details-marker]:hidden sm:px-3";
+  "focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden sm:px-3";
 
 /**
  * The row's amount in its own currency, with the group-currency figure under

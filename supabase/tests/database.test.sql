@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(42);
+select plan(43);
 
 -- Two accounts and a guest.
 insert into auth.users (id, aud, role, email, is_anonymous)
@@ -97,6 +97,9 @@ select throws_ok(
 select lives_ok(
   $$ update public.groups set currency = 'GBP' where name = 'Flat' $$,
   'a group without expenses can change currency');
+select lives_ok(
+  $$ update public.groups set currency = 'PHP' where name = 'Flat' $$,
+  'a group can use the Philippine peso');
 
 -- create_expense writes an expense and its splits together. Each check forces the
 -- deferred split-total trigger to run now, then defers it again: in the app every
