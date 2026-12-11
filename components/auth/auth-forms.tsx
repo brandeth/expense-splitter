@@ -1,10 +1,12 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef } from "react";
 import { useFormStatus } from "react-dom";
-import { CircleAlert, MailCheck } from "lucide-react";
+import { MailCheck } from "lucide-react";
+import { FormError } from "@/components/groups/form-error";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
+import { useFocusFirstError } from "@/components/ui/use-focus-first-error";
 import {
   requestPasswordReset,
   signIn,
@@ -16,6 +18,8 @@ import { MIN_PASSWORD_LENGTH } from "@/lib/auth/validation";
 import { useCaptcha } from "./use-captcha";
 
 const initialState: AuthFormState = {};
+
+const failed = (state: AuthFormState) => Boolean(state.error || state.fieldErrors);
 
 function SubmitButton({
   children,
@@ -36,16 +40,6 @@ function SubmitButton({
   );
 }
 
-function FormError({ message }: { message?: string }) {
-  if (!message) return null;
-  return (
-    <p role="alert" className="flex items-start gap-2 rounded-md border border-error px-3 py-2.5 text-sm text-error">
-      <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-      {message}
-    </p>
-  );
-}
-
 function SuccessMessage({ message }: { message: string }) {
   return (
     <div role="status" className="flex items-start gap-3 rounded-md border border-border bg-surface px-4 py-4 text-sm">
@@ -57,7 +51,8 @@ function SuccessMessage({ message }: { message: string }) {
 
 export function SignInForm({ next, notice }: { next?: string; notice?: string }) {
   const [state, action] = useActionState(signIn, initialState);
-  const { attach, onSubmit, field: captchaField, waiting } = useCaptcha({ resetKey: state });
+  const { attach, form, onSubmit, field: captchaField, waiting } = useCaptcha({ resetKey: state });
+  useFocusFirstError(form, state, failed(state));
   return (
     <form ref={attach} action={action} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <FormError message={state.error ?? notice} />
@@ -90,7 +85,8 @@ export function SignInForm({ next, notice }: { next?: string; notice?: string })
 
 export function SignUpForm() {
   const [state, action] = useActionState(signUp, initialState);
-  const { attach, onSubmit, field: captchaField, waiting } = useCaptcha({ resetKey: state });
+  const { attach, form, onSubmit, field: captchaField, waiting } = useCaptcha({ resetKey: state });
+  useFocusFirstError(form, state, failed(state));
   if (state.message) return <SuccessMessage message={state.message} />;
   return (
     <form ref={attach} action={action} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
@@ -134,7 +130,8 @@ export function SignUpForm() {
 
 export function ForgotPasswordForm() {
   const [state, action] = useActionState(requestPasswordReset, initialState);
-  const { attach, onSubmit, field: captchaField, waiting } = useCaptcha({ resetKey: state });
+  const { attach, form, onSubmit, field: captchaField, waiting } = useCaptcha({ resetKey: state });
+  useFocusFirstError(form, state, failed(state));
   if (state.message) return <SuccessMessage message={state.message} />;
   return (
     <form ref={attach} action={action} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
@@ -159,8 +156,10 @@ export function ForgotPasswordForm() {
 
 export function ResetPasswordForm() {
   const [state, action] = useActionState(updatePassword, initialState);
+  const form = useRef<HTMLFormElement>(null);
+  useFocusFirstError(form, state, failed(state));
   return (
-    <form action={action} noValidate className="flex flex-col gap-4">
+    <form ref={form} action={action} noValidate className="flex flex-col gap-4">
       <FormError message={state.error} />
       <TextField
         label="New password"

@@ -16,7 +16,7 @@ export function LogoMark({ className }: { className?: string }) {
 /** Logo and product name, linking home. */
 export function Brand({ href = "/", className }: { href?: string; className?: string }) {
   return (
-    <Link href={href} className={cn("flex items-center gap-2.5 rounded-md text-base font-bold", className)}>
+    <Link href={href} className={cn("flex items-center gap-2.5 rounded-md text-base font-bold pointer-coarse:min-h-11", className)}>
       <LogoMark />
       Expense Splitter
     </Link>
