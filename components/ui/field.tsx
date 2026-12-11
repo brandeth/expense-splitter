@@ -1,4 +1,6 @@
-import { useId } from "react";
+"use client";
+
+import { useId, useLayoutEffect, useRef } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
 
@@ -13,6 +15,8 @@ type FieldProps = {
   hint?: string;
   /** Error message. Marks the control invalid and is announced with it. */
   error?: string;
+  /** Adds a quiet "(optional)" to the label, instead of a hint line saying so. */
+  optional?: boolean;
   className?: string;
   /**
    * Classes for the label, e.g. "sm:sr-only" where a column header already
@@ -28,6 +32,7 @@ function FieldShell({
   hint,
   error,
   required,
+  optional,
   className,
   labelClassName,
   children,
@@ -41,6 +46,7 @@ function FieldShell({
             *
           </span>
         )}
+        {optional && <span className="font-normal text-text-secondary"> (optional)</span>}
       </label>
       {children}
       {hint && !error && (
@@ -84,10 +90,15 @@ export function TextField({ label, hint, error, className, labelClassName, id: i
   );
 }
 
-export type SelectFieldProps = FieldProps & Omit<React.ComponentProps<"select">, "className">;
+export type SelectFieldProps = FieldProps &
+  Omit<React.ComponentProps<"select">, "className"> & {
+    /** A decorative icon inside the field, before the value (e.g. the chosen category's icon). */
+    icon?: React.ReactNode;
+  };
 
 /** Labelled native select, styled to match the inputs. */
 export function SelectField({
+  icon,
   label,
   hint,
   error,
@@ -109,11 +120,19 @@ export function SelectField({
           aria-required={required || undefined}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(id, hint, error)}
-          className={cn(control, "appearance-none pr-9")}
+          className={cn(control, "appearance-none pr-9", icon != null && "pl-9")}
           {...props}
         >
           {children}
         </select>
+        {icon != null && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3 inline-flex -translate-y-1/2 text-text-secondary [&_svg]:size-4"
+          >
+            {icon}
+          </span>
+        )}
         <ChevronDown
           aria-hidden="true"
           className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-text-tertiary"
@@ -123,32 +142,72 @@ export function SelectField({
   );
 }
 
-export type TextAreaFieldProps = FieldProps & Omit<React.ComponentProps<"textarea">, "className">;
+export type TextAreaFieldProps = FieldProps &
+  Omit<React.ComponentProps<"textarea">, "className"> & {
+    /**
+     * Grow with the text from `rows` up to this many lines, then scroll, instead of a fixed height
+     * with a resize handle. Done in script, not `field-sizing: content`, so every browser behaves alike.
+     */
+    maxRows?: number;
+  };
 
 /** Labelled multi-line input, for notes and descriptions. */
 export function TextAreaField({
   label,
   hint,
   error,
+  optional,
   className,
   labelClassName,
   id: idProp,
   required,
   rows = 3,
+  maxRows,
+  ref,
   ...props
 }: TextAreaFieldProps) {
   const generated = useId();
   const id = idProp ?? generated;
+  const inner = useRef<HTMLTextAreaElement | null>(null);
+
+  // Runs after every render, so it follows typing, a prefilled value and a reset alike.
+  useLayoutEffect(() => {
+    const textarea = inner.current;
+    if (!textarea || !maxRows) return;
+    const style = getComputedStyle(textarea);
+    const borders = parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+    const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+    const max = parseFloat(style.lineHeight) * maxRows + padding + borders;
+    textarea.style.height = "auto";
+    const needed = textarea.scrollHeight + borders;
+    textarea.style.height = `${Math.min(needed, max)}px`;
+    textarea.style.overflowY = needed > max ? "auto" : "hidden";
+  });
+
   return (
-    <FieldShell id={id} label={label} hint={hint} error={error} required={required} className={className} labelClassName={labelClassName}>
+    <FieldShell
+      id={id}
+      label={label}
+      hint={hint}
+      error={error}
+      required={required}
+      optional={optional}
+      className={className}
+      labelClassName={labelClassName}
+    >
       <textarea
+        ref={(node) => {
+          inner.current = node;
+          if (typeof ref === "function") return ref(node);
+          if (ref) ref.current = node;
+        }}
         id={id}
         rows={rows}
         required={required}
         aria-required={required || undefined}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, hint, error)}
-        className={cn(control, "h-auto resize-y py-2 pointer-coarse:h-auto")}
+        className={cn(control, "h-auto py-2 pointer-coarse:h-auto", maxRows ? "resize-none" : "resize-y")}
         {...props}
       />
     </FieldShell>

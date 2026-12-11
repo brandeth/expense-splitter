@@ -207,6 +207,29 @@ export function parseSplitValue(type: ValueSplitType, raw: string, currency: str
 }
 
 /**
+ * The total of the typed values for the people in the split, for the table's
+ * total row: minor units for exact amounts, a plain number for percentages and
+ * shares (rounded to the 4 decimals they're kept at, so 33.33 × 3 reads 99.99).
+ * Null while any value can't be read, since a total of the rest would mislead.
+ */
+export function sumSplitValues(
+  type: ValueSplitType,
+  values: Readonly<Record<string, string>>,
+  memberIds: readonly string[],
+  currency: string,
+): number | null {
+  let sum = 0;
+  for (const memberId of memberIds) {
+    const parsed = parseSplitValue(type, values[memberId] ?? "", currency);
+    if (!parsed.ok) return null;
+    sum += parsed.value;
+  }
+  if (type === "exact") return sum;
+  const scale = 10 ** WEIGHT_DECIMALS;
+  return Math.round(sum * scale) / scale;
+}
+
+/**
  * Each person's share, as the form previews it and the server saves it.
  * `memberIds` are the people in the split, in group member order.
  */

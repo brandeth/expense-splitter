@@ -34,7 +34,7 @@ async function NewExpense({ params }: { params: Promise<{ groupId: string }> }) 
   return (
     <>
       <ExpensePageHeader group={group} title="New expense" />
-      <div className="mt-8 max-w-content">
+      <div className="mt-8">
         <ExpenseForm
           groupId={group.id}
           groupCurrency={group.currency}

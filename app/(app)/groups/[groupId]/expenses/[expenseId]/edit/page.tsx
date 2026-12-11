@@ -49,7 +49,7 @@ async function EditExpense({ params }: { params: Params }) {
   return (
     <>
       <ExpensePageHeader group={group} title="Edit expense" />
-      <div className="mt-8 max-w-content">
+      <div className="mt-8">
         <ExpenseForm
           groupId={group.id}
           groupCurrency={group.currency}
