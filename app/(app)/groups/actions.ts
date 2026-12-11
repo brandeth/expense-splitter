@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireLiveUser } from "@/lib/data/auth";
 import { createGroup, importGroups } from "@/lib/data/groups";
+import { noteGuestChange } from "@/lib/data/guest";
 import {
   hasErrors,
   MAX_MEMBERS,
@@ -101,6 +102,7 @@ export async function createGroupAction(_prev: CreateGroupState, formData: FormD
   });
   if (!result.ok) return { values, error: result.message };
 
+  await noteGuestChange(user);
   revalidatePath("/groups", "layout");
   redirect(`/groups/${result.value}`);
 }

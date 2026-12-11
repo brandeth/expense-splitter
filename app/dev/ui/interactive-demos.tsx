@@ -34,6 +34,18 @@ export function InteractiveDemos() {
       >
         Error toast
       </Button>
+      <Button
+        variant="secondary"
+        onClick={() =>
+          toast({
+            title: "Want to keep this?",
+            description: "The demo resets after a day.",
+            action: { label: "Create an account", href: "/sign-up" },
+          })
+        }
+      >
+        Toast with a link
+      </Button>
       {/* Nothing is deleted here: the demo waits a moment and succeeds. */}
       <ConfirmDeleteButton
         label="Delete payment: Jordan Park paid Alex Chen $20.00"

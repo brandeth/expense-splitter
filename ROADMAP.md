@@ -20,7 +20,7 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 | 6 | Expense entry | In progress |
 | 7 | Settlement flow | Done |
 | 8 | Categories and filtering | Done |
-| 9 | Guest mode and landing page | Not started |
+| 9 | Guest mode and landing page | In progress (bot protection waits for hosting) |
 | 10 | Quality pass and launch | Not started |
 | 11 | Stretch features | Not started |
 | 12 | Differentiators | Not started |
@@ -174,11 +174,11 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 **Spec:** `spec/core-requirements.md` (11, guest mode), `README.md` (the guest experience)
 
 - [x] `/guest` route: one click from the landing page into a session seeded with the 5 sample groups (built in Phase 3)
-- [ ] Every feature works for guests. Sign-up prompts are gentle and explain what signing up unlocks.
-- [ ] Guest to account: let a guest keep their demo data by adding an email and password to the anonymous user (`updateUser`), instead of starting a new account
+- [x] Every feature works for guests. Sign-up prompts are gentle and explain what signing up unlocks. (A sidebar card lists what an account keeps; a guest's first saved expense, payment or group adds one "Want to keep this?" toast with a link.)
+- [x] Guest to account: let a guest keep their demo data by adding an email and password to the anonymous user (`updateUser`), instead of starting a new account (sign-up does this for guests, then confirms "Account created")
 - [ ] Bot protection for guest sign-ins on the hosted project (CAPTCHA or Turnstile), on top of Supabase's anonymous sign-in rate limit
-- [ ] Landing page: hero with the value proposition, 3-4 feature highlights, "Sign Up" and "Try as Guest" CTAs
-- [ ] Landing performance: interactive in under 2 seconds, no heavy assets blocking the first render
+- [x] Landing page: hero with the value proposition, 3-4 feature highlights, "Sign Up" and "Try as Guest" CTAs (a coded preview of Trip to Japan and four highlights, each with a figure computed from the sample data)
+- [x] Landing performance: interactive in under 2 seconds, no heavy assets blocking the first render (fully static, no images; about 40 ms to interactive on a local production build; re-measure on the host in Phase 10)
 
 **Done when:** an incognito visitor can go from the landing page to exploring Trip to Japan in one click, and guest data doesn't carry over to the next visit.
 

@@ -1,9 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { AuthError } from "@supabase/supabase-js";
 import { startGuestSession } from "@/lib/data/guest";
+import { DEMO_NUDGE_COOKIE } from "@/lib/guest-nudge";
 import { siteUrl } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "./redirect";
@@ -46,6 +48,9 @@ function friendlyError(error: AuthError): string {
   }
 }
 
+/** Errors that mean the session's user no longer exists. */
+const GONE_SESSION_CODES = new Set(["user_not_found", "session_not_found", "bad_jwt", "no_authorization"]);
+
 export async function signIn(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const email = textField(formData, "email");
   const password = formData.get("password");
@@ -80,6 +85,34 @@ export async function signUp(_prev: AuthFormState, formData: FormData): Promise<
   if (fieldErrors.displayName || fieldErrors.email || fieldErrors.password) return { fieldErrors, values };
 
   const supabase = await createClient();
+
+  // A guest keeps the demo: the anonymous user gets an email and password, so
+  // its groups and changes stay, and the 24-hour cleanup (anonymous users only) skips it.
+  const { data: current } = await supabase.auth.getClaims();
+  if (current?.claims.is_anonymous === true) {
+    const { data: kept, error: keepError } = await supabase.auth.updateUser(
+      { email, password: password as string, data: { display_name: displayName } },
+      { emailRedirectTo: `${siteUrl()}/auth/confirm?next=/groups` },
+    );
+    if (!keepError) {
+      // With email confirmation on, the demo becomes an account once the link is clicked.
+      if (kept.user.is_anonymous) {
+        return {
+          message: `We sent a confirmation link to ${email}. Open it to finish creating your account; your demo groups come with you.`,
+        };
+      }
+      // The access token still says "anonymous" until it's reissued.
+      await supabase.auth.refreshSession();
+      // Tells the app to confirm it once (see GuestNudge).
+      (await cookies()).set(DEMO_NUDGE_COOKIE, "kept", { path: "/", maxAge: 60, sameSite: "lax" });
+      revalidatePath("/", "layout");
+      redirect("/groups");
+    }
+    // A guest removed by the cleanup can still hold a signed token: start a plain account instead.
+    if (!GONE_SESSION_CODES.has(keepError.code ?? "")) return { error: friendlyError(keepError), values };
+    await supabase.auth.signOut({ scope: "local" });
+  }
+
   const { data, error } = await supabase.auth.signUp({
     email,
     password: password as string,
@@ -135,6 +168,7 @@ export async function updatePassword(_prev: AuthFormState, formData: FormData): 
 export async function signOut(): Promise<void> {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  (await cookies()).delete(DEMO_NUDGE_COOKIE);
   revalidatePath("/", "layout");
   redirect("/");
 }

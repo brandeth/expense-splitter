@@ -1,7 +1,7 @@
 import { cn } from "@/lib/cn";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "danger-outline";
-export type ButtonSize = "sm" | "md";
+export type ButtonSize = "sm" | "md" | "lg";
 
 const base =
   "inline-flex shrink-0 items-center justify-center gap-2 rounded-md font-semibold whitespace-nowrap transition-colors " +
@@ -23,6 +23,8 @@ const variants: Record<ButtonVariant, string> = {
 const sizes: Record<ButtonSize, string> = {
   sm: "h-8 px-3 text-sm pointer-coarse:h-11",
   md: "h-10 px-4 text-sm pointer-coarse:h-11",
+  // For the landing page's calls to action.
+  lg: "h-11 px-5 text-base",
 };
 
 /** Button classes, for links and other elements that should look like a button. */

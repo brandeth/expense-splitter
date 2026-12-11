@@ -1,7 +1,9 @@
 import "server-only";
+import { cookies } from "next/headers";
+import { DEMO_NUDGE_COOKIE, DEMO_NUDGE_MAX_AGE } from "@/lib/guest-nudge";
 import { getSampleGroups } from "@/lib/sample-data";
 import { createClient } from "@/lib/supabase/server";
-import { isDeadSession } from "./auth";
+import { isDeadSession, type CurrentUser } from "./auth";
 import { importGroups } from "./groups";
 
 /**
@@ -26,4 +28,17 @@ export async function startGuestSession(): Promise<void> {
   }
 
   await importGroups(supabase, data.user.id, getSampleGroups());
+  // A new demo gets its own one-time prompt.
+  (await cookies()).delete(DEMO_NUDGE_COOKIE);
+}
+
+/**
+ * Call after a guest saves a change (an expense, a payment, a group): the
+ * first one queues the gentle "keep your changes" prompt. Accounts are ignored.
+ */
+export async function noteGuestChange(user: CurrentUser): Promise<void> {
+  if (!user.isGuest) return;
+  const jar = await cookies();
+  if (jar.has(DEMO_NUDGE_COOKIE)) return;
+  jar.set(DEMO_NUDGE_COOKIE, "pending", { path: "/", maxAge: DEMO_NUDGE_MAX_AGE, sameSite: "lax" });
 }
