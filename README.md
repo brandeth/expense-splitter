@@ -108,7 +108,8 @@ Settling up is the payoff, so it should feel trustworthy first and satisfying se
 - **Rounding:** money is stored and computed in whole cents (or whole yen). When a split leaves extra cents, they go to whoever's exact share had the largest fraction, with ties going to group members in order. So $100 split three ways is $33.34, $33.33, $33.33, and every split always adds up to the total exactly.
 - **Who pays whom:** settle-up suggestions come from each person's net balance, pairing whoever owes the most with whoever is owed the most. That keeps it to as few payments as people involved, and it matches how the sample groups were settled. For example, Sarah's Birthday Present ends with a single debt, Chloe owes Ben $14.37.
 - **Currency conversion:** each expense is converted once with the rate stored at entry time, rounding half up, and then shared out by the original split. ¥4,850 at 0.0067 is exactly $32.495, which becomes $32.50; naive floating-point math would give $32.49.
-- **Guest demo:** "Try as Guest" signs the visitor in anonymously and copies the five sample groups into the database for them, with the guest playing the first member of each group (Alex in Trip to Japan). Guests use exactly the same code and security rules as accounts, so everything they try is the real thing. Guest data is deleted after 24 hours. The button is a form, not a link, so link prefetching and crawlers never create guests. `/guest` does the same for the shareable demo link.
+- **Guest demo:** "Try as Guest" signs the visitor in anonymously and copies the five sample groups into the database for them, with the guest playing the first member of each group (Alex in Trip to Japan). Guests use exactly the same code and security rules as accounts, so everything they try is the real thing. Guest data is deleted after 24 hours. The button is a form, not a link, so link prefetching and crawlers never create guests. `/guest`, the shareable demo link, is a static page that presses that button for you once it has loaded.
+- **Bot protection with Cloudflare Turnstile, checked by Supabase.** Anyone can call Supabase's sign-in API with the public key, so a check inside the app alone could be skipped. Instead, Supabase itself requires a Turnstile token for every guest start, sign-in, sign-up and reset email, and the app supplies it. The check runs in Managed mode and is hidden unless Cloudflare wants a click, so most people never see it. It loads after the page is idle, and a click that comes before the token is ready simply waits for it. Locally, with no site key, the check is skipped.
 - **Data integrity in the database:** money is stored as whole cents (or yen), and the database itself refuses an expense whose splits don't add up to its amount, or a payment between members of different groups. Row Level Security means every query only ever sees the signed-in person's groups.
 - **Balances never rely on color alone:** every balance shows a +/- sign, and optionally a direction arrow, alongside the owe/owed color.
 - **Sidebar balances stay neutral:** in light mode the owe/owed colors measure about 4.5:1 on the sidebar background and 4.4:1 on the selected item, just under AA for small text. So the sidebar shows your balance per group in the secondary text color with its sign, and screen readers hear "you're owed $216.46".
@@ -178,7 +179,8 @@ _To be completed before submission._
 
 - Where sign-up needs email confirmation (the hosted project), a guest who keeps their demo stays a guest until they click the link, so a guest who waits more than a day after starting the demo loses it to the cleanup first.
 - A guest who keeps their demo still plays the sample member (Alex Chen in Trip to Japan) in the demo groups; their account name only shows in the menu and in new groups.
-- Guest sign-ins are rate-limited by Supabase but not yet protected by a CAPTCHA (planned before launch).
+- Bot protection is built but only works once the hosted project has a Turnstile widget (see [`docs/deployment.md`](docs/deployment.md)). While CAPTCHA is on, sign-ins fail on Vercel preview addresses unless they are added to the widget.
+- Supabase's built-in email sender only reaches the project's own team, two emails an hour. Sign-up works without it (email confirmation is off), but password-reset emails reach other people only once a custom SMTP provider is set up.
 - The last good exchange-rate table is kept in the server's memory. On a fresh serverless instance during a provider outage there may be none, so the rate field asks for the rate by hand instead of showing an outdated one.
 
 ---
@@ -220,6 +222,9 @@ Copy `.env.example` to `.env.local` and fill in the values. Never commit `.env.l
 | `SUPABASE_SECRET_KEY` | Supabase secret key for seeding and admin tasks. Server-side only |
 | `NEXT_PUBLIC_SITE_URL` | App base URL for auth redirects: `http://localhost:3000` in development, the live URL in production |
 | `CURRENCY_API_BASE_URL` | Optional. Exchange-rate API base URL, defaults to `https://api.frankfurter.dev/v2`. Frankfurter needs no key. |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Optional. Cloudflare Turnstile site key for bot protection. Leave empty locally. Its secret key goes in Supabase, never here |
+
+Deploying (hosted Supabase, migrations, auth settings, Vercel, Turnstile) is covered step by step in [`docs/deployment.md`](docs/deployment.md).
 
 ---
 

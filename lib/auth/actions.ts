@@ -8,6 +8,7 @@ import { startGuestSession } from "@/lib/data/guest";
 import { DEMO_NUDGE_COOKIE } from "@/lib/guest-nudge";
 import { siteUrl } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
+import { captchaTokenFrom } from "./captcha";
 import { safeNextPath } from "./redirect";
 import {
   textField,
@@ -43,6 +44,8 @@ function friendlyError(error: AuthError): string {
       return "Too many attempts. Wait a minute and try again.";
     case "same_password":
       return "Choose a password you haven't used here before.";
+    case "captcha_failed":
+      return "We couldn't confirm you're not a bot. Please try again.";
     default:
       return "Something went wrong. Please try again.";
   }
@@ -63,7 +66,11 @@ export async function signIn(_prev: AuthFormState, formData: FormData): Promise<
   if (fieldErrors.email || fieldErrors.password) return { fieldErrors, values };
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password: password as string });
+  const { error } = await supabase.auth.signInWithPassword({
+    email,
+    password: password as string,
+    options: { captchaToken: captchaTokenFrom(formData) },
+  });
   if (error) return { error: friendlyError(error), values };
 
   // Drop anything the client router cached for the previous session.
@@ -119,6 +126,7 @@ export async function signUp(_prev: AuthFormState, formData: FormData): Promise<
     options: {
       data: { display_name: displayName },
       emailRedirectTo: `${siteUrl()}/auth/confirm?next=/groups`,
+      captchaToken: captchaTokenFrom(formData),
     },
   });
   if (error) return { error: friendlyError(error), values };
@@ -139,6 +147,7 @@ export async function requestPasswordReset(_prev: AuthFormState, formData: FormD
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: `${siteUrl()}/auth/confirm?next=/reset-password`,
+    captchaToken: captchaTokenFrom(formData),
   });
   if (error?.code === "over_email_send_rate_limit" || error?.code === "over_request_rate_limit") {
     return { error: friendlyError(error), values: { email } };
@@ -174,9 +183,9 @@ export async function signOut(): Promise<void> {
 }
 
 /** "Try as Guest": start (or resume) the demo session. */
-export async function tryAsGuest(): Promise<void> {
+export async function tryAsGuest(formData: FormData): Promise<void> {
   try {
-    await startGuestSession();
+    await startGuestSession(captchaTokenFrom(formData));
   } catch (error) {
     console.error(error);
     redirect("/sign-in?error=guest-unavailable");

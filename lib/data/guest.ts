@@ -10,9 +10,10 @@ import { importGroups } from "./groups";
  * Starts the guest demo: an anonymous Supabase session seeded with the five
  * sample groups. Anyone already signed in (account or guest) keeps their
  * session and data. Guests are deleted after 24 hours (see the
- * schedule_guest_cleanup migration).
+ * schedule_guest_cleanup migration). `captchaToken` is the Turnstile token,
+ * required once the hosted project turns CAPTCHA protection on.
  */
-export async function startGuestSession(): Promise<void> {
+export async function startGuestSession(captchaToken?: string): Promise<void> {
   const supabase = await createClient();
   const { data: existing } = await supabase.auth.getClaims();
   if (existing?.claims) {
@@ -22,7 +23,7 @@ export async function startGuestSession(): Promise<void> {
     await supabase.auth.signOut({ scope: "local" });
   }
 
-  const { data, error } = await supabase.auth.signInAnonymously();
+  const { data, error } = await supabase.auth.signInAnonymously({ options: { captchaToken } });
   if (error || !data.user) {
     throw new Error(`Couldn't start the guest demo: ${error?.message ?? "no user returned"}`);
   }

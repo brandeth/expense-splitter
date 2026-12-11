@@ -20,8 +20,8 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 | 6 | Expense entry | In progress |
 | 7 | Settlement flow | Done |
 | 8 | Categories and filtering | Done |
-| 9 | Guest mode and landing page | In progress (bot protection waits for hosting) |
-| 10 | Quality pass and launch | Not started |
+| 9 | Guest mode and landing page | In progress (Turnstile is built; switching it on needs the hosted keys) |
+| 10 | Quality pass and launch | In progress |
 | 11 | Stretch features | Not started |
 | 12 | Differentiators | Not started |
 
@@ -42,7 +42,7 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 - [x] Install Node.js 26 LTS locally
 - [ ] Set Node 26 on the host
 - [ ] Choose the hosting provider (Vercel fits Next.js best)
-- [ ] Create the hosted Supabase project, link it (`npx supabase link`), push the migrations (`npx supabase db push`), and save its keys to the host. Local development runs on the CLI stack meanwhile.
+- [ ] Create the hosted Supabase project, link it (`npx supabase link`), push the migrations (`npx supabase db push --remote`), and save its keys to the host. Step by step in [`docs/deployment.md`](docs/deployment.md). Local development runs on the CLI stack meanwhile.
 - [ ] Push the repo to GitHub, connect it to the host, and deploy the scaffold
 
 **Done when:** decisions are recorded in `AGENTS.md` and `README.md`, `npm test` runs, and a live preview URL exists.
@@ -176,7 +176,7 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 - [x] `/guest` route: one click from the landing page into a session seeded with the 5 sample groups (built in Phase 3)
 - [x] Every feature works for guests. Sign-up prompts are gentle and explain what signing up unlocks. (A sidebar card lists what an account keeps; a guest's first saved expense, payment or group adds one "Want to keep this?" toast with a link.)
 - [x] Guest to account: let a guest keep their demo data by adding an email and password to the anonymous user (`updateUser`), instead of starting a new account (sign-up does this for guests, then confirms "Account created")
-- [ ] Bot protection for guest sign-ins on the hosted project (CAPTCHA or Turnstile), on top of Supabase's anonymous sign-in rate limit
+- [ ] Bot protection for guest sign-ins on the hosted project (CAPTCHA or Turnstile), on top of Supabase's anonymous sign-in rate limit. Built: Cloudflare Turnstile on Try as Guest, `/guest`, sign-in, sign-up and the reset email, checked by Supabase, tested locally with Cloudflare's test keys. Left: create the widget and switch it on (`docs/deployment.md`, Part 5).
 - [x] Landing page: hero with the value proposition, 3-4 feature highlights, "Sign Up" and "Try as Guest" CTAs (a coded preview of Trip to Japan and four highlights, each with a figure computed from the sample data)
 - [x] Landing performance: interactive in under 2 seconds, no heavy assets blocking the first render (fully static, no images; about 40 ms to interactive on a local production build; re-measure on the host in Phase 10)
 
@@ -191,6 +191,7 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 - [ ] Accessibility audit: keyboard-only run, screen reader run, 200% zoom, reduced motion, axe or Lighthouse
 - [ ] Performance: skeletons with no layout shift, optimistic updates, smooth scrolling with 50+ expenses
 - [ ] Error states: specific messages, never raw errors, no lost form data
+- [x] Deployment guide: hosted Supabase, migrations, auth settings, Vercel and Turnstile, step by step ([`docs/deployment.md`](docs/deployment.md))
 - [ ] Production deploy with environment variables set, tested in incognito
 - [ ] Lighthouse scores of at least 85 for Performance and 90 for Accessibility and Best Practices, recorded in the README
 - [ ] Complete the README: design decisions, journey, AI reflection, self-assessment, screenshot
