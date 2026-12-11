@@ -1,4 +1,5 @@
 import { cn } from "@/lib/cn";
+import { readableTextColor } from "@/lib/color";
 
 const sizes = {
   sm: "size-6 text-[0.625rem]",
@@ -13,21 +14,6 @@ export function initials(name: string): string {
   const first = parts[0][0];
   const last = parts.length > 1 ? parts[parts.length - 1][0] : "";
   return (first + last).toUpperCase();
-}
-
-/** Picks dark or light initials for the best contrast on a hex background. */
-function readableTextColor(hex: string): string {
-  const value = hex.replace("#", "");
-  if (!/^[0-9a-f]{6}$/i.test(value)) return "#0a0d13";
-  const channel = (offset: number) => {
-    const c = parseInt(value.slice(offset, offset + 2), 16) / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  };
-  const luminance = 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4);
-  // Contrast against near-black vs. white; pick the higher one.
-  const onDark = (luminance + 0.05) / (0.004 + 0.05);
-  const onLight = 1.05 / (luminance + 0.05);
-  return onDark >= onLight ? "#0a0d13" : "#ffffff";
 }
 
 export type AvatarProps = {

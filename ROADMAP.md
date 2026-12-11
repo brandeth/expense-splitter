@@ -187,8 +187,10 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 **Goal:** a submission-ready product.
 **Spec:** `guidance/accessibility.md`, `spec/technical-requirements.md` (performance targets), `README-template.md`
 
-- [ ] Responsive pass across phone, tablet and desktop, with 44px touch targets
+- [ ] Responsive pass across phone, tablet and desktop, with 44px touch targets (phone width checked during the accessibility audit: no sideways scrolling, every control 44px with touch; tablet still to do)
 - [ ] Accessibility audit: keyboard-only run, screen reader run, 200% zoom, reduced motion, axe or Lighthouse
+  - [x] axe on every page in light and dark (avatar contrast fixed), keyboard-only run, focus after failed submits, 200% zoom, reduced motion
+  - [ ] Screen reader run with NVDA (needs a person at the keyboard)
 - [ ] Performance: skeletons with no layout shift, optimistic updates, smooth scrolling with 50+ expenses
 - [ ] Error states: specific messages, never raw errors, no lost form data
 - [x] Deployment guide: hosted Supabase, migrations, auth settings, Vercel and Turnstile, step by step ([`docs/deployment.md`](docs/deployment.md))

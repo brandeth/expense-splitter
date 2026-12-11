@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDeleteButton } from "@/components/ui/confirm-delete-button";
 import { TextField } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
+import { useFocusFirstError } from "@/components/ui/use-focus-first-error";
 import { useOnDone } from "@/components/ui/use-on-done";
 import { CATEGORY_MAX } from "@/lib/domain/categories";
 
@@ -55,6 +56,8 @@ export function CategorySettings({
 
 function AddCategoryForm({ groupId }: { groupId: string }) {
   const [state, formAction, pending] = useActionState<CategoryState, FormData>(addCategoryAction.bind(null, groupId), {});
+  const formRef = useRef<HTMLFormElement>(null);
+  useFocusFirstError(formRef, state, Boolean(state.error));
   const [name, setName] = useState("");
   const toast = useToast();
 
@@ -65,6 +68,7 @@ function AddCategoryForm({ groupId }: { groupId: string }) {
 
   return (
     <form
+      ref={formRef}
       noValidate
       className="flex items-start gap-2"
       onSubmit={(event) => {
@@ -153,6 +157,8 @@ function RenameForm({ groupId, category, onDone }: { groupId: string; category: 
     renameCategoryAction.bind(null, groupId, category.id),
     {},
   );
+  const formRef = useRef<HTMLFormElement>(null);
+  useFocusFirstError(formRef, state, Boolean(state.error));
   const [name, setName] = useState(category.name);
   // The refreshed page passes the new name in with the result, so compare with the name the form opened with.
   const [original] = useState(category.name);
@@ -167,6 +173,7 @@ function RenameForm({ groupId, category, onDone }: { groupId: string; category: 
 
   return (
     <form
+      ref={formRef}
       noValidate
       className="flex flex-wrap items-start gap-2"
       onSubmit={(event) => {

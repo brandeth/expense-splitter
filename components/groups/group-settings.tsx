@@ -23,6 +23,7 @@ import { useOnDone } from "@/components/ui/use-on-done";
 import { isSettled } from "@/lib/domain/balances";
 import { GROUP_DESCRIPTION_MAX, GROUP_NAME_MAX, MEMBER_NAME_MAX } from "@/lib/domain/group-input";
 import { SUPPORTED_CURRENCIES } from "@/lib/money/currencies";
+import { useFocusFirstError } from "@/components/ui/use-focus-first-error";
 import { FormError } from "./form-error";
 
 function Submit({ children, pendingLabel, variant }: { children: React.ReactNode; pendingLabel: string; variant?: "primary" | "secondary" | "danger" }) {
@@ -64,6 +65,8 @@ export function DetailsForm({
     if (formKey > 0) discardRef.current?.focus();
   }, [formKey]);
   const shown = state === discarded ? ({} as DetailsState) : state;
+  const formRef = useRef<HTMLFormElement>(null);
+  useFocusFirstError(formRef, state, Boolean(shown.error || shown.fieldErrors));
   const values = shown.values;
   // React resets the form after every submit, and a <select> returns to its first
   // selected option, so the choice is kept in state and put back after each result.
@@ -74,7 +77,7 @@ export function DetailsForm({
   }, [state, selected]);
 
   return (
-    <form key={formKey} action={action} noValidate className="flex flex-col gap-4">
+    <form ref={formRef} key={formKey} action={action} noValidate className="flex flex-col gap-4">
       <FormError message={shown.error} />
       <TextField
         label="Group name"
@@ -321,6 +324,8 @@ function RemoveMemberDialog({
   onRemoved: () => void;
 }) {
   const [state, action] = useActionState(removeMemberAction.bind(null, groupId), {} as ActionState);
+  const formRef = useRef<HTMLFormElement>(null);
+  useFocusFirstError(formRef, state, Boolean(state.error));
   const toast = useToast();
   useOnDone(state.done, () => {
     toast({ title: `${member.name} left the group`, tone: "success" });
@@ -329,7 +334,7 @@ function RemoveMemberDialog({
 
   return (
     <Dialog open={open} onClose={onClose} title={`Remove ${member.name}?`} description="They'll no longer appear in new splits. Expenses they were part of stay as they are.">
-      <form action={action} className="flex flex-col gap-4">
+      <form ref={formRef} action={action} className="flex flex-col gap-4">
         <input type="hidden" name="memberId" value={member.id} />
         <FormError message={state.error} />
         <div className="flex flex-wrap justify-end gap-2">
@@ -392,6 +397,8 @@ export function AddMemberButton({
 
 function AddMemberForm({ groupId, onCancel, onAdded }: { groupId: string; onCancel: () => void; onAdded: () => void }) {
   const [state, action] = useActionState(addMemberAction.bind(null, groupId), {} as MemberState);
+  const formRef = useRef<HTMLFormElement>(null);
+  useFocusFirstError(formRef, state, Boolean(state.error || state.fieldErrors));
   const toast = useToast();
   const values = state.done ? undefined : state.values;
   useOnDone(state.done, () => {
@@ -400,7 +407,7 @@ function AddMemberForm({ groupId, onCancel, onAdded }: { groupId: string; onCanc
   });
 
   return (
-    <form action={action} noValidate className="flex flex-col gap-4">
+    <form ref={formRef} action={action} noValidate className="flex flex-col gap-4">
       <FormError message={state.error} />
       <TextField
         label="Name"
@@ -451,6 +458,8 @@ export function DeleteGroup({
 }) {
   const [open, setOpen] = useState(false);
   const [state, action] = useActionState(deleteGroupAction.bind(null, groupId), {} as ActionState);
+  const formRef = useRef<HTMLFormElement>(null);
+  useFocusFirstError(formRef, state, Boolean(state.error));
 
   return (
     <>
@@ -464,7 +473,7 @@ export function DeleteGroup({
           title={`Delete ${groupName}?`}
           description="Every expense, split and payment in it is deleted too. This can't be undone."
         >
-          <form action={action} className="flex flex-col gap-4">
+          <form ref={formRef} action={action} className="flex flex-col gap-4">
             <FormError message={state.error} />
             <div className="flex flex-wrap justify-end gap-2">
               <Button variant="secondary" onClick={() => setOpen(false)}>

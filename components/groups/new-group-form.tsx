@@ -12,6 +12,7 @@ import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 import { GROUP_DESCRIPTION_MAX, GROUP_NAME_MAX, MAX_MEMBERS, MEMBER_NAME_MAX } from "@/lib/domain/group-input";
 import { SUPPORTED_CURRENCIES } from "@/lib/money/currencies";
+import { useFocusFirstError } from "@/components/ui/use-focus-first-error";
 import { FormError } from "./form-error";
 
 type Row = { key: number; name: string; email: string };
@@ -37,6 +38,8 @@ export function NewGroupForm({ defaultCurrency, yourName }: { defaultCurrency: s
   const [state, action] = useActionState(createGroupAction, initialState);
   const values = state.values;
   const errors = state.fieldErrors;
+  const formRef = useRef<HTMLFormElement>(null);
+  useFocusFirstError(formRef, state, Boolean(state.error || state.fieldErrors));
 
   // The name feeds the checklist, so it's controlled (and survives the form reset after a failed submit).
   const [name, setName] = useState("");
@@ -175,6 +178,7 @@ export function NewGroupForm({ defaultCurrency, yourName }: { defaultCurrency: s
 
   return (
     <form
+      ref={formRef}
       action={action}
       noValidate
       onSubmit={() => setSubmittedKeys(rows.map((row) => row.key))}

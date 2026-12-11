@@ -58,6 +58,7 @@ function whenIdle(run: () => void): () => void {
  * is fetched after every submit. `autoSubmit` posts the form once on load (the
  * shareable /guest link). Give the form `ref={captcha.attach}` and
  * `onSubmit={captcha.onSubmit}`, and render `captcha.field` inside it.
+ * `form` points at the attached form, for effects that need it.
  */
 export function useCaptcha({ resetKey, autoSubmit = false }: { resetKey?: unknown; autoSubmit?: boolean } = {}) {
   const formRef = useRef<HTMLFormElement | null>(null);
@@ -160,5 +161,5 @@ export function useCaptcha({ resetKey, autoSubmit = false }: { resetKey?: unknow
     </>
   ) : null;
 
-  return { attach, onSubmit, field, waiting };
+  return { attach, form: formRef, onSubmit, field, waiting };
 }

@@ -234,10 +234,11 @@ function ExpenseRow({
           )}
         </dl>
 
-        <h3 className="mt-3 text-xs font-semibold tracking-wider text-text-tertiary uppercase">
+        {/* A label, not a heading: one per expanded row would flood the heading list. */}
+        <p id={`${expense.id}-split`} className="mt-3 text-xs font-semibold tracking-wider text-text-tertiary uppercase">
           Split {splitLabel ? `by ${splitLabel.toLowerCase()}` : "equally"}
-        </h3>
-        <ul className="mt-1.5 flex flex-col gap-1.5">
+        </p>
+        <ul aria-labelledby={`${expense.id}-split`} className="mt-1.5 flex flex-col gap-1.5">
           {expense.splits.map((split) => {
             const member = memberOf(group, split.memberId);
             const share = converted.shares.find((part) => part.memberId === split.memberId)?.amount ?? 0;
