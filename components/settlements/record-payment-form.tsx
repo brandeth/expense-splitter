@@ -18,6 +18,7 @@ import type { Group, Member } from "@/lib/domain/types";
 import { formatMoney } from "@/lib/money/format";
 import type { RatesState } from "@/lib/money/rates";
 import { convertMinor, parseAmount } from "@/lib/money/units";
+import { resilient } from "@/lib/action-failure";
 
 /** Recording from a suggestion fixes who pays whom; without one, both are picked. */
 export type PaymentStart = { from: string; to: string; debt: number } | null;
@@ -55,7 +56,7 @@ export function RecordPaymentForm({
   onCancel: () => void;
   onDone: (state: RecordPaymentState) => void;
 }) {
-  const [state, formAction, pending] = useActionState(recordPaymentAction.bind(null, group.id), {});
+  const [state, formAction, pending] = useActionState(resilient(recordPaymentAction.bind(null, group.id)), {});
   const [pair, setPair] = useState(() => start ?? defaultPair(group, userId));
   const [currency, setCurrency] = useState(group.currency);
   const [amount, setAmount] = useState(() => {

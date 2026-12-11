@@ -22,6 +22,7 @@ const RESPONSE = [
   { date: "2026-12-08", base: "USD", quote: "INR", rate: 92.68 },
   { date: "2026-12-08", base: "USD", quote: "JPY", rate: 160.72 },
   { date: "2026-12-08", base: "USD", quote: "MXN", rate: 19.8061 },
+  { date: "2026-12-08", base: "USD", quote: "PHP", rate: 64.069 },
 ];
 
 const FETCHED_AT = "2026-12-08T10:00:00.000Z";
@@ -35,7 +36,8 @@ describe("parseFrankfurterRates", () => {
     const t = table();
     expect(t.perUsd.USD).toBe(1);
     expect(t.perUsd.JPY).toBe(160.72);
-    expect(Object.keys(t.perUsd)).toHaveLength(10);
+    expect(Object.keys(t.perUsd)).toHaveLength(11);
+    expect(t.perUsd.PHP).toBe(64.069);
     expect(t.date).toBe("2026-12-08");
     expect(t.fetchedAt).toBe(FETCHED_AT);
   });

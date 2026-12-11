@@ -118,7 +118,7 @@ function NavBalance({ group }: { group: NavGroup }) {
 
 function GroupLinksSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading groups" className="flex flex-col gap-2 px-3 pt-1">
+    <div role="status" aria-busy="true" aria-label="Loading groups" className="flex flex-col gap-2 px-3 pt-1">
       {[0, 1, 2, 3].map((i) => (
         <Skeleton key={i} className="h-5 w-full" />
       ))}

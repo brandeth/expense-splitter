@@ -228,7 +228,7 @@ function deleteBlocked(group: Group, userId: string): string | null {
 
 function SettingsSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading settings">
+    <div role="status" aria-busy="true" aria-label="Loading settings">
       <Skeleton className="mb-4 h-5 w-32" />
       <Skeleton className="h-8 w-56" />
       <div className="mt-8 grid items-start gap-6 xl:grid-cols-[minmax(0,1.25fr)_minmax(var(--detail-pane-width),1fr)]">

@@ -37,7 +37,7 @@ async function Form() {
 
 function FormSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading form" className="flex flex-col gap-6">
+    <div role="status" aria-busy="true" aria-label="Loading form" className="flex flex-col gap-6">
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.25fr)_minmax(var(--detail-pane-width),1fr)]">
         <PanelSkeleton rows={4} />
         <PanelSkeleton rows={4} />

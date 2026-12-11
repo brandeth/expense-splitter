@@ -37,6 +37,7 @@ import { currencySymbol, formatMoney } from "@/lib/money/format";
 import type { RatesState } from "@/lib/money/rates";
 import { convertMinor, parseAmount } from "@/lib/money/units";
 import { ExchangeRateField } from "./exchange-rate-field";
+import { resilient } from "@/lib/action-failure";
 
 export type ExpenseFormMember = {
   id: string;
@@ -96,7 +97,7 @@ export function ExpenseForm({
   const router = useRouter();
   const toast = useToast();
   const groupHref = `/groups/${groupId}`;
-  const [state, formAction, pending] = useActionState(saveExpenseAction.bind(null, groupId, expenseId), initialState);
+  const [state, formAction, pending] = useActionState(resilient(saveExpenseAction.bind(null, groupId, expenseId)), initialState);
   const errors = state.fieldErrors;
 
   const [amount, setAmount] = useState(initial.amount);

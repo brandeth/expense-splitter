@@ -34,7 +34,7 @@ export function ExpensePageHeader({ group, title }: { group: Group; title: strin
  */
 export function ExpenseFormSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading expense form">
+    <div role="status" aria-busy="true" aria-label="Loading expense form">
       <Line className="mb-4 w-32 text-sm pointer-coarse:h-11" />
       <Line className="w-48 text-2xl font-extrabold tracking-tight" />
       <Line className="mt-1 w-72 max-w-full" />

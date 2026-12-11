@@ -15,6 +15,7 @@ import { useToast } from "@/components/ui/toast";
 import { useFocusFirstError } from "@/components/ui/use-focus-first-error";
 import { useOnDone } from "@/components/ui/use-on-done";
 import { CATEGORY_MAX } from "@/lib/domain/categories";
+import { resilient } from "@/lib/action-failure";
 
 export type CategoryRowData = { id: string; name: string; expenseCount: number };
 
@@ -55,7 +56,7 @@ export function CategorySettings({
 }
 
 function AddCategoryForm({ groupId }: { groupId: string }) {
-  const [state, formAction, pending] = useActionState<CategoryState, FormData>(addCategoryAction.bind(null, groupId), {});
+  const [state, formAction, pending] = useActionState<CategoryState, FormData>(resilient(addCategoryAction.bind(null, groupId)), {});
   const formRef = useRef<HTMLFormElement>(null);
   useFocusFirstError(formRef, state, Boolean(state.error));
   const [name, setName] = useState("");
@@ -154,7 +155,7 @@ function CategoryRow({ groupId, category, headingId }: { groupId: string; catego
 
 function RenameForm({ groupId, category, onDone }: { groupId: string; category: CategoryRowData; onDone: () => void }) {
   const [state, formAction, pending] = useActionState<CategoryState, FormData>(
-    renameCategoryAction.bind(null, groupId, category.id),
+    resilient(renameCategoryAction.bind(null, groupId, category.id)),
     {},
   );
   const formRef = useRef<HTMLFormElement>(null);

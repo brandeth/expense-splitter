@@ -5,7 +5,7 @@ import type { RateTable } from "@/lib/money/rates";
 
 // Used for the outdated example when live rates can't be fetched.
 const SAMPLE_TABLE: RateTable = {
-  perUsd: { USD: 1, EUR: 0.92237, GBP: 0.76995, JPY: 160.72, CAD: 1.4243, AUD: 1.5186, CHF: 0.85221, CNY: 6.6593, INR: 92.68, MXN: 19.8061 },
+  perUsd: { USD: 1, EUR: 0.92237, GBP: 0.76995, JPY: 160.72, CAD: 1.4243, AUD: 1.5186, CHF: 0.85221, CNY: 6.6593, INR: 92.68, MXN: 19.8061, PHP: 64.069 },
   date: "2026-12-08",
   fetchedAt: "2026-12-08T10:00:00.000Z",
 };

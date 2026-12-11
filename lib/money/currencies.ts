@@ -1,4 +1,4 @@
-/** Currencies the app supports (the spec's required minimum of 10). */
+/** Currencies the app supports: the spec's required 10, plus the Philippine peso. */
 export const SUPPORTED_CURRENCIES = [
   { code: "USD", name: "US Dollar" },
   { code: "EUR", name: "Euro" },
@@ -10,6 +10,7 @@ export const SUPPORTED_CURRENCIES = [
   { code: "CNY", name: "Chinese Yuan" },
   { code: "INR", name: "Indian Rupee" },
   { code: "MXN", name: "Mexican Peso" },
+  { code: "PHP", name: "Philippine Peso" },
 ] as const;
 
 export type SupportedCurrency = (typeof SUPPORTED_CURRENCIES)[number]["code"];

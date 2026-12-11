@@ -16,6 +16,7 @@ import {
 } from "@/lib/auth/actions";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth/validation";
 import { useCaptcha } from "./use-captcha";
+import { resilient } from "@/lib/action-failure";
 
 const initialState: AuthFormState = {};
 
@@ -50,7 +51,7 @@ function SuccessMessage({ message }: { message: string }) {
 }
 
 export function SignInForm({ next, notice }: { next?: string; notice?: string }) {
-  const [state, action] = useActionState(signIn, initialState);
+  const [state, action] = useActionState(resilient(signIn), initialState);
   const { attach, form, onSubmit, field: captchaField, waiting } = useCaptcha({ resetKey: state });
   useFocusFirstError(form, state, failed(state));
   return (
@@ -84,7 +85,7 @@ export function SignInForm({ next, notice }: { next?: string; notice?: string })
 }
 
 export function SignUpForm() {
-  const [state, action] = useActionState(signUp, initialState);
+  const [state, action] = useActionState(resilient(signUp), initialState);
   const { attach, form, onSubmit, field: captchaField, waiting } = useCaptcha({ resetKey: state });
   useFocusFirstError(form, state, failed(state));
   if (state.message) return <SuccessMessage message={state.message} />;
@@ -129,7 +130,7 @@ export function SignUpForm() {
 }
 
 export function ForgotPasswordForm() {
-  const [state, action] = useActionState(requestPasswordReset, initialState);
+  const [state, action] = useActionState(resilient(requestPasswordReset), initialState);
   const { attach, form, onSubmit, field: captchaField, waiting } = useCaptcha({ resetKey: state });
   useFocusFirstError(form, state, failed(state));
   if (state.message) return <SuccessMessage message={state.message} />;
@@ -155,7 +156,7 @@ export function ForgotPasswordForm() {
 }
 
 export function ResetPasswordForm() {
-  const [state, action] = useActionState(updatePassword, initialState);
+  const [state, action] = useActionState(resilient(updatePassword), initialState);
   const form = useRef<HTMLFormElement>(null);
   useFocusFirstError(form, state, failed(state));
   return (

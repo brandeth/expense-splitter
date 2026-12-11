@@ -25,6 +25,7 @@ import { GROUP_DESCRIPTION_MAX, GROUP_NAME_MAX, MEMBER_NAME_MAX } from "@/lib/do
 import { SUPPORTED_CURRENCIES } from "@/lib/money/currencies";
 import { useFocusFirstError } from "@/components/ui/use-focus-first-error";
 import { FormError } from "./form-error";
+import { resilient } from "@/lib/action-failure";
 
 function Submit({ children, pendingLabel, variant }: { children: React.ReactNode; pendingLabel: string; variant?: "primary" | "secondary" | "danger" }) {
   const { pending } = useFormStatus();
@@ -52,7 +53,7 @@ export function DetailsForm({
   currency: string;
   currencyLocked: boolean;
 }) {
-  const [state, action] = useActionState(updateDetailsAction.bind(null, groupId), {} as DetailsState);
+  const [state, action] = useActionState(resilient(updateDetailsAction.bind(null, groupId)), {} as DetailsState);
   const toast = useToast();
   useOnDone(state.done, () => toast({ title: "Group details saved", tone: "success" }));
   // "Discard changes" remounts the fields from the saved details and hides the
@@ -323,7 +324,7 @@ function RemoveMemberDialog({
   onClose: () => void;
   onRemoved: () => void;
 }) {
-  const [state, action] = useActionState(removeMemberAction.bind(null, groupId), {} as ActionState);
+  const [state, action] = useActionState(resilient(removeMemberAction.bind(null, groupId)), {} as ActionState);
   const formRef = useRef<HTMLFormElement>(null);
   useFocusFirstError(formRef, state, Boolean(state.error));
   const toast = useToast();
@@ -396,7 +397,7 @@ export function AddMemberButton({
 }
 
 function AddMemberForm({ groupId, onCancel, onAdded }: { groupId: string; onCancel: () => void; onAdded: () => void }) {
-  const [state, action] = useActionState(addMemberAction.bind(null, groupId), {} as MemberState);
+  const [state, action] = useActionState(resilient(addMemberAction.bind(null, groupId)), {} as MemberState);
   const formRef = useRef<HTMLFormElement>(null);
   useFocusFirstError(formRef, state, Boolean(state.error || state.fieldErrors));
   const toast = useToast();
@@ -457,7 +458,7 @@ export function DeleteGroup({
   describedBy?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const [state, action] = useActionState(deleteGroupAction.bind(null, groupId), {} as ActionState);
+  const [state, action] = useActionState(resilient(deleteGroupAction.bind(null, groupId)), {} as ActionState);
   const formRef = useRef<HTMLFormElement>(null);
   useFocusFirstError(formRef, state, Boolean(state.error));
 
