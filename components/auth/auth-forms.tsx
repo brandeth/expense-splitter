@@ -13,14 +13,25 @@ import {
   type AuthFormState,
 } from "@/lib/auth/actions";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth/validation";
+import { useCaptcha } from "./use-captcha";
 
 const initialState: AuthFormState = {};
 
-function SubmitButton({ children, pendingLabel }: { children: React.ReactNode; pendingLabel: string }) {
+function SubmitButton({
+  children,
+  pendingLabel,
+  waiting = false,
+}: {
+  children: React.ReactNode;
+  pendingLabel: string;
+  /** Waiting for the bot check before submitting. */
+  waiting?: boolean;
+}) {
   const { pending } = useFormStatus();
+  const busy = pending || waiting;
   return (
-    <Button type="submit" className="w-full" disabled={pending} aria-disabled={pending}>
-      {pending ? pendingLabel : children}
+    <Button type="submit" className="w-full" disabled={busy} aria-disabled={busy}>
+      {busy ? pendingLabel : children}
     </Button>
   );
 }
@@ -46,8 +57,9 @@ function SuccessMessage({ message }: { message: string }) {
 
 export function SignInForm({ next, notice }: { next?: string; notice?: string }) {
   const [state, action] = useActionState(signIn, initialState);
+  const { attach, onSubmit, field: captchaField, waiting } = useCaptcha({ resetKey: state });
   return (
-    <form action={action} noValidate className="flex flex-col gap-4">
+    <form ref={attach} action={action} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <FormError message={state.error ?? notice} />
       {next && <input type="hidden" name="next" value={next} />}
       <TextField
@@ -68,16 +80,20 @@ export function SignInForm({ next, notice }: { next?: string; notice?: string })
         required
         error={state.fieldErrors?.password}
       />
-      <SubmitButton pendingLabel="Signing in…">Sign in</SubmitButton>
+      {captchaField}
+      <SubmitButton pendingLabel="Signing in…" waiting={waiting}>
+        Sign in
+      </SubmitButton>
     </form>
   );
 }
 
 export function SignUpForm() {
   const [state, action] = useActionState(signUp, initialState);
+  const { attach, onSubmit, field: captchaField, waiting } = useCaptcha({ resetKey: state });
   if (state.message) return <SuccessMessage message={state.message} />;
   return (
-    <form action={action} noValidate className="flex flex-col gap-4">
+    <form ref={attach} action={action} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <FormError message={state.error} />
       <TextField
         label="Your name"
@@ -108,16 +124,20 @@ export function SignUpForm() {
         hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
         error={state.fieldErrors?.password}
       />
-      <SubmitButton pendingLabel="Creating account…">Create account</SubmitButton>
+      {captchaField}
+      <SubmitButton pendingLabel="Creating account…" waiting={waiting}>
+        Create account
+      </SubmitButton>
     </form>
   );
 }
 
 export function ForgotPasswordForm() {
   const [state, action] = useActionState(requestPasswordReset, initialState);
+  const { attach, onSubmit, field: captchaField, waiting } = useCaptcha({ resetKey: state });
   if (state.message) return <SuccessMessage message={state.message} />;
   return (
-    <form action={action} noValidate className="flex flex-col gap-4">
+    <form ref={attach} action={action} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <FormError message={state.error} />
       <TextField
         label="Email"
@@ -129,7 +149,10 @@ export function ForgotPasswordForm() {
         defaultValue={state.values?.email}
         error={state.fieldErrors?.email}
       />
-      <SubmitButton pendingLabel="Sending link…">Send reset link</SubmitButton>
+      {captchaField}
+      <SubmitButton pendingLabel="Sending link…" waiting={waiting}>
+        Send reset link
+      </SubmitButton>
     </form>
   );
 }
