@@ -23,3 +23,10 @@ function required(name: string, value: string | undefined): string {
   }
   return value;
 }
+
+/**
+ * The Postgres schema this app's tables and functions live in. The hosted
+ * project is shared with other apps, each in its own schema, and this one must
+ * be listed under Exposed schemas in the Data API settings.
+ */
+export const DB_SCHEMA = "expense_splitter";
