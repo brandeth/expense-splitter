@@ -50,7 +50,7 @@ export function ProductPreview({ preview, className }: { preview: LandingPreview
 
         <div className="grid gap-3 p-3 @[34rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] @[34rem]:p-4">
           {/* Balances */}
-          <div className="rounded-lg border border-border-subtle p-3">
+          <div className="flex flex-col rounded-lg border border-border-subtle p-3">
             <p className="text-xs text-text-secondary">Your balance</p>
             <Amount
               minor={yourBalance}
@@ -60,10 +60,11 @@ export function ProductPreview({ preview, className }: { preview: LandingPreview
               className="mt-1 text-xl font-bold"
             />
             <p className="mt-0.5 text-xs text-text-secondary">You&apos;re owed overall</p>
-            {/* Narrow previews skip the member list, so the hero stays short on phones. */}
-            <ul className="mt-3 hidden space-y-2 border-t border-border-subtle pt-3 @[34rem]:block">
+            {/* Narrow previews skip the member list, so the hero stays short on phones.
+                Its rows share the height left beside the taller column. */}
+            <ul className="mt-3 hidden flex-1 flex-col divide-y divide-border-subtle border-t border-border-subtle @[34rem]:flex">
               {balances.map(({ member, balance }) => (
-                <li key={member.id} className="flex items-center gap-2 text-xs">
+                <li key={member.id} className="flex flex-1 items-center gap-2 py-1 text-xs">
                   <Avatar name={member.name} color={member.avatarColor} size="sm" />
                   <span className="min-w-0 flex-1 truncate">{member.id === you.id ? "You" : member.name}</span>
                   <Amount minor={balance} currency={group.currency} variant="balance" className="font-medium" />
