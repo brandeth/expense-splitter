@@ -37,19 +37,20 @@ export default function Home() {
       <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
         {/* Hero */}
         <section aria-labelledby="hero-heading" className="border-b border-border-subtle">
-          <div className="mx-auto grid w-full max-w-page items-center gap-12 px-4 pt-10 pb-16 sm:px-6 sm:pt-14 lg:px-8 lg:pt-16 lg:pb-20 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] xl:gap-16">
-            <div className="max-w-xl">
+          <div className="mx-auto grid w-full max-w-page items-center gap-12 px-4 pt-10 pb-16 sm:px-6 sm:pt-14 lg:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:pt-16 lg:pb-20 xl:gap-16">
+            {/* Left-aligned on phones and beside the preview; centered on tablets, above it. */}
+            <div className="max-w-xl md:mx-auto md:text-center lg:mx-0 lg:text-left">
               <p className="font-mono text-xs font-medium tracking-wide text-accent uppercase">
                 For trips, roommates and everything in between
               </p>
               <h1 id="hero-heading" className="mt-4 text-3xl font-extrabold tracking-tight text-balance">
                 Split expenses. <span className="sm:block">Settle up. Stay friends.</span>
               </h1>
-              <p className="mt-4 text-lg text-text-secondary">
+              <p className="mt-4 text-lg text-text-secondary md:text-balance lg:text-wrap">
                 Log who paid for what, split it any way you like, in any currency. See who owes whom at a glance, and
                 the fewest payments to make it even.
               </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row md:justify-center lg:justify-start">
                 <GuestButton size="lg" className="w-full sm:w-auto" />
                 <Link href="/sign-up" className={buttonStyles({ variant: "secondary", size: "lg" })}>
                   Sign Up
@@ -59,7 +60,7 @@ export default function Home() {
                 The demo opens with five sample groups. No email needed.
               </p>
             </div>
-            <ProductPreview preview={preview} className="w-full max-w-3xl xl:-mr-4" />
+            <ProductPreview preview={preview} className="w-full" />
           </div>
         </section>
 
