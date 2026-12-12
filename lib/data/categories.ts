@@ -2,6 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "./auth";
 import type { WriteResult } from "./groups";
+import { limitMessage } from "./limits";
 
 /**
  * A group's custom categories. Callers check names first with
@@ -18,6 +19,8 @@ export async function addCategory(groupId: string, name: string): Promise<WriteR
   const supabase = await createClient();
   const { error } = await supabase.from("categories").insert({ group_id: groupId, name });
   if (error && error.code !== "23505") {
+    const limit = limitMessage(error);
+    if (limit) return { ok: false, message: limit };
     console.error("add category failed", error.code, error.message);
     return { ok: false, message: "Something went wrong adding the category. Please try again." };
   }

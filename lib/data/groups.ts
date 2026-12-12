@@ -3,6 +3,7 @@ import { cache } from "react";
 import type { Group } from "@/lib/domain/types";
 import { createClient, type SupabaseServerClient } from "@/lib/supabase/server";
 import { requireUser } from "./auth";
+import { limitMessage } from "./limits";
 import { buildImportPayload, toDomainGroup, type GroupRow } from "./mappers";
 
 /**
@@ -93,6 +94,8 @@ export async function createGroup(input: {
     })),
   });
   if (error) {
+    const limit = limitMessage(error);
+    if (limit) return { ok: false, message: limit };
     console.error("create_group failed", error.code, error.message);
     return { ok: false, message: TRY_AGAIN };
   }
@@ -132,6 +135,8 @@ export async function addMember(
     position: group.members.length,
   });
   if (error) {
+    const limit = limitMessage(error);
+    if (limit) return { ok: false, message: limit };
     console.error("add member failed", error.code, error.message);
     return { ok: false, message: TRY_AGAIN };
   }

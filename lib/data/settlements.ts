@@ -2,6 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "./auth";
 import type { WriteResult } from "./groups";
+import { limitMessage } from "./limits";
 
 /**
  * Settlement writes. A payment is one row, so it's a plain insert; Row Level
@@ -29,6 +30,8 @@ export async function createSettlement(
     .select("id")
     .single();
   if (error) {
+    const limit = limitMessage(error);
+    if (limit) return { ok: false, message: limit };
     console.error("create settlement failed", error.code, error.message);
     return { ok: false, message: "Something went wrong recording the payment. Nothing was saved, so please try again." };
   }

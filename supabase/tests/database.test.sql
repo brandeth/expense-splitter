@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(47);
+select plan(62);
 
 -- Two accounts and a guest.
 insert into auth.users (id, aud, role, email, is_anonymous, raw_user_meta_data)
@@ -288,6 +288,101 @@ select lives_ok(
 select is(
   (select count(*)::int from expense_splitter.expense_splits where group_id = '10000000-0000-4000-8000-000000000001'),
   0, 'the deleted group leaves no splits behind');
+
+-- ---------------------------------------------------------------------------
+-- Abuse limits (20261212090000). Gus is a guest, Amy has an account. Both call
+-- the API directly, so nothing in the app can stop them.
+-- ---------------------------------------------------------------------------
+reset role;
+-- Earlier tests force the split check to run at once; real requests run it at commit.
+set constraints all deferred;
+insert into auth.users (id, aud, role, email, is_anonymous, raw_user_meta_data) values
+  ('f0000000-0000-4000-8000-00000000000f', 'authenticated', 'authenticated', null, true, '{}'),
+  ('aa000000-0000-4000-8000-0000000000aa', 'authenticated', 'authenticated', 'amy@test.local', false, '{}');
+
+create function pg_temp.bulk(p_group uuid, p_member uuid, p_user uuid, p_expenses integer) returns jsonb
+language sql as $f$
+  with e as (select gen_random_uuid() as id from generate_series(1, p_expenses))
+  select jsonb_build_object(
+    'groups', jsonb_build_array(jsonb_build_object('id', p_group, 'name', 'Bulk', 'description', '', 'currency', 'USD')),
+    'members', jsonb_build_array(jsonb_build_object('id', p_member, 'group_id', p_group, 'user_id', p_user,
+      'name', 'Me', 'avatar_color', '#6366F1', 'position', 0)),
+    'expenses', (select jsonb_agg(jsonb_build_object('id', id, 'group_id', p_group, 'description', 'x', 'amount', 100,
+      'currency', 'USD', 'exchange_rate', 1, 'paid_by', p_member, 'split_type', 'equal',
+      'spent_at', '2024-01-01T00:00:00Z', 'category', 'Other')) from e),
+    'splits', (select jsonb_agg(jsonb_build_object('group_id', p_group, 'expense_id', id, 'member_id', p_member,
+      'amount', 100)) from e),
+    'settlements', '[]'::jsonb);
+$f$;
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub": "f0000000-0000-4000-8000-00000000000f", "role": "authenticated"}', true);
+select throws_ok(
+  $$ select expense_splitter.import_groups(pg_temp.bulk('10000000-0000-4000-8000-0000000000f1',
+       '20000000-0000-4000-8000-0000000000f1', 'f0000000-0000-4000-8000-00000000000f', 201)) $$,
+  'XL001', 'The guest demo holds up to 200 expenses. Create an account for more room.',
+  'a guest can''t store more than 200 expenses');
+select lives_ok(
+  $$ select expense_splitter.import_groups(pg_temp.bulk('10000000-0000-4000-8000-0000000000f1',
+       '20000000-0000-4000-8000-0000000000f1', 'f0000000-0000-4000-8000-00000000000f', 200)) $$,
+  'a guest can store exactly 200');
+select lives_ok(
+  $$ insert into expense_splitter.groups (name, currency) select 'G' || n, 'USD' from generate_series(2, 15) n $$,
+  'a guest can have 15 groups');
+select throws_ok(
+  $$ insert into expense_splitter.groups (name, currency) values ('One more', 'USD') $$,
+  'XL001', null, 'but not 16');
+
+select throws_ok(
+  $$ update expense_splitter.groups set created_by = 'aa000000-0000-4000-8000-0000000000aa'
+     where id = '10000000-0000-4000-8000-0000000000f1' $$,
+  '42501', null, 'a group can''t be handed to someone else''s account');
+select throws_ok(
+  $$ update expense_splitter.group_members set group_id = gen_random_uuid()
+     where id = '20000000-0000-4000-8000-0000000000f1' $$,
+  '42501', null, 'members can''t be moved to another group');
+select throws_ok(
+  $$ update expense_splitter.groups set name = 'Padded' || repeat(' ', 5000)
+     where id = '10000000-0000-4000-8000-0000000000f1' $$,
+  '23514', null, 'names can''t be padded with spaces');
+
+-- Amy's account has more room, but one group still stops at 1,000 expenses.
+select set_config('request.jwt.claims', '{"sub": "aa000000-0000-4000-8000-0000000000aa", "role": "authenticated"}', true);
+select throws_ok(
+  $$ select expense_splitter.import_groups(pg_temp.bulk('10000000-0000-4000-8000-0000000000a1',
+       '20000000-0000-4000-8000-0000000000a1', 'aa000000-0000-4000-8000-0000000000aa', 1001)) $$,
+  'XL001', 'A group can hold up to 1,000 expenses. Start a new group to keep going.',
+  'a group stops at 1,000 expenses, so its history always loads in full');
+select lives_ok(
+  $$ select expense_splitter.import_groups(pg_temp.bulk('10000000-0000-4000-8000-0000000000a1',
+       '20000000-0000-4000-8000-0000000000a1', 'aa000000-0000-4000-8000-0000000000aa', 1000));
+     select expense_splitter.import_groups(pg_temp.bulk('10000000-0000-4000-8000-0000000000a2',
+       '20000000-0000-4000-8000-0000000000a2', 'aa000000-0000-4000-8000-0000000000aa', 1000)) $$,
+  'an account can store 2,000 expenses across groups');
+select throws_ok(
+  $$ select expense_splitter.import_groups(pg_temp.bulk('10000000-0000-4000-8000-0000000000a3',
+       '20000000-0000-4000-8000-0000000000a3', 'aa000000-0000-4000-8000-0000000000aa', 1)) $$,
+  'XL001', 'An account holds up to 2,000 expenses. Delete some you no longer need to make room.', 'but not 2,001');
+select throws_ok(
+  $$ insert into expense_splitter.group_members (group_id, name, avatar_color, position)
+     select '10000000-0000-4000-8000-0000000000a1', 'M' || n, '#000000', n from generate_series(1, 100) n $$,
+  'XL001', null, 'a group stops at 100 members');
+select throws_ok(
+  $$ insert into expense_splitter.categories (group_id, name)
+     select '10000000-0000-4000-8000-0000000000a1', 'C' || n from generate_series(1, 51) n $$,
+  'XL001', null, 'a group stops at 50 custom categories');
+
+-- Cleanup doesn't trust the label: Gus never had one.
+reset role;
+update auth.users set created_at = now() - interval '2 days'
+  where id in ('f0000000-0000-4000-8000-00000000000f', 'aa000000-0000-4000-8000-0000000000aa');
+select expense_splitter.delete_expired_guests();
+select is((select count(*)::int from auth.users where id = 'f0000000-0000-4000-8000-00000000000f'),
+  0, 'an expired guest with data here is deleted even without the app label');
+select is((select count(*)::int from auth.users where id = 'aa000000-0000-4000-8000-0000000000aa'),
+  1, 'an account is never deleted, however old');
+select is((select count(*)::int from auth.users where id = 'e0000000-0000-4000-8000-00000000000e'),
+  1, 'another app''s anonymous user is still kept');
 
 select * from finish();
 rollback;

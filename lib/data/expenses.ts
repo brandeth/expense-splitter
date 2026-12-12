@@ -3,6 +3,7 @@ import type { ValidExpense } from "@/lib/domain/expense-input";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "./auth";
 import type { WriteResult } from "./groups";
+import { limitMessage } from "./limits";
 
 /**
  * Expense writes. An expense and its splits are saved together by a database
@@ -44,6 +45,8 @@ export async function createExpense(groupId: string, input: SaveInput): Promise<
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("create_expense", args(groupId, input));
   if (error) {
+    const limit = limitMessage(error);
+    if (limit) return { ok: false, message: limit };
     console.error("create_expense failed", error.code, error.message);
     return { ok: false, message: TRY_AGAIN };
   }
