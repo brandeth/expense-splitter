@@ -146,7 +146,7 @@ export function toDomainGroup(row: GroupRow): Group {
 }
 
 // ---------------------------------------------------------------------------
-// Domain -> import payload (public.import_groups)
+// Domain -> import payload (expense_splitter.import_groups)
 // ---------------------------------------------------------------------------
 
 export type ImportPayload = {

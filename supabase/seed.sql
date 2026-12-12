@@ -20,7 +20,7 @@ insert into auth.users (
   extensions.crypt('local-dev-password', extensions.gen_salt('bf')),
   now(),
   '{"provider": "email", "providers": ["email"]}',
-  '{"display_name": "Dev Tester"}',
+  '{"display_name": "Dev Tester", "app": "expense-splitter"}',
   now(),
   now(),
   '', '', '', ''

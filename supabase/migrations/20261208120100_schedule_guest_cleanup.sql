@@ -1,10 +1,10 @@
 -- Delete guest (anonymous) accounts and their demo data after 24 hours.
--- Runs hourly via pg_cron.
+-- Runs hourly via pg_cron. Job names are shared by every app in the project.
 
 create extension if not exists pg_cron;
 
 select cron.schedule(
-  'delete-expired-guests',
+  'expense-splitter-delete-expired-guests',
   '17 * * * *',
-  $$select public.delete_expired_guests()$$
+  $$select expense_splitter.delete_expired_guests()$$
 );

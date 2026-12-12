@@ -8,6 +8,7 @@ import { startGuestSession } from "@/lib/data/guest";
 import { DEMO_NUDGE_COOKIE } from "@/lib/guest-nudge";
 import { siteUrl } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
+import { APP_TAG } from "./app-tag";
 import { captchaTokenFrom } from "./captcha";
 import { safeNextPath } from "./redirect";
 import {
@@ -124,7 +125,7 @@ export async function signUp(_prev: AuthFormState, formData: FormData): Promise<
     email,
     password: password as string,
     options: {
-      data: { display_name: displayName },
+      data: { display_name: displayName, ...APP_TAG },
       emailRedirectTo: `${siteUrl()}/auth/confirm?next=/groups`,
       captchaToken: captchaTokenFrom(formData),
     },

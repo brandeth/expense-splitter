@@ -3,7 +3,7 @@ import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 import type { Database } from "./database.types";
-import { supabasePublishableKey, supabaseUrl } from "./env";
+import { DB_SCHEMA, supabasePublishableKey, supabaseUrl } from "./env";
 
 /**
  * Supabase client for Server Components, Server Actions and Route Handlers,
@@ -17,6 +17,7 @@ export async function createClient() {
   await io();
 
   return createServerClient<Database>(supabaseUrl(), supabasePublishableKey(), {
+    db: { schema: DB_SCHEMA },
     cookies: {
       getAll() {
         return cookieStore.getAll();

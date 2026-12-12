@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import type { Database } from "./database.types";
-import { supabasePublishableKey, supabaseUrl } from "./env";
+import { DB_SCHEMA, supabasePublishableKey, supabaseUrl } from "./env";
 
 /** Routes that need a session (an account or a guest). */
 const PROTECTED_PREFIXES = ["/groups", "/reset-password"];
@@ -21,6 +21,7 @@ export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient<Database>(supabaseUrl(), supabasePublishableKey(), {
+    db: { schema: DB_SCHEMA },
     cookies: {
       getAll() {
         return request.cookies.getAll();

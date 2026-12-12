@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { APP_TAG } from "@/lib/auth/app-tag";
 import { DEMO_NUDGE_COOKIE, DEMO_NUDGE_MAX_AGE } from "@/lib/guest-nudge";
 import { getSampleGroups } from "@/lib/sample-data";
 import { createClient } from "@/lib/supabase/server";
@@ -23,7 +24,7 @@ export async function startGuestSession(captchaToken?: string): Promise<void> {
     await supabase.auth.signOut({ scope: "local" });
   }
 
-  const { data, error } = await supabase.auth.signInAnonymously({ options: { captchaToken } });
+  const { data, error } = await supabase.auth.signInAnonymously({ options: { captchaToken, data: APP_TAG } });
   if (error || !data.user) {
     throw new Error(`Couldn't start the guest demo: ${error?.message ?? "no user returned"}`);
   }

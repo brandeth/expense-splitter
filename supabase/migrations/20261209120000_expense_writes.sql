@@ -6,7 +6,7 @@
 -- Amounts are minor units of the expense's currency and must add up to
 -- p_amount (checked at commit by the expenses_split_total trigger).
 
-create function public.create_expense(
+create function expense_splitter.create_expense(
   p_group_id uuid,
   p_description text,
   p_amount bigint,
@@ -31,7 +31,7 @@ begin
     raise exception 'An expense needs at least one split' using errcode = 'check_violation';
   end if;
 
-  insert into public.expenses (
+  insert into expense_splitter.expenses (
     id, group_id, description, amount, currency, exchange_rate, exchange_rate_overridden,
     paid_by, split_type, spent_at, category, notes
   ) values (
@@ -40,7 +40,7 @@ begin
     btrim(p_category), nullif(btrim(p_notes), '')
   );
 
-  insert into public.expense_splits (group_id, expense_id, member_id, amount, shares, percentage)
+  insert into expense_splitter.expense_splits (group_id, expense_id, member_id, amount, shares, percentage)
   select p_group_id, v_expense_id, s.member_id, s.amount, s.shares, s.percentage
   from jsonb_to_recordset(p_splits) as s(member_id uuid, amount bigint, shares numeric, percentage numeric);
 
@@ -48,15 +48,15 @@ begin
 end;
 $$;
 
-revoke execute on function public.create_expense(uuid, text, bigint, text, numeric, boolean, uuid, text, timestamptz, text, text, jsonb)
+revoke execute on function expense_splitter.create_expense(uuid, text, bigint, text, numeric, boolean, uuid, text, timestamptz, text, text, jsonb)
   from public, anon;
-grant execute on function public.create_expense(uuid, text, bigint, text, numeric, boolean, uuid, text, timestamptz, text, text, jsonb)
+grant execute on function expense_splitter.create_expense(uuid, text, bigint, text, numeric, boolean, uuid, text, timestamptz, text, text, jsonb)
   to authenticated;
 
 -- Replaces every field of an expense and all of its splits. Raises
 -- no_data_found when the expense doesn't exist in that group or the caller
 -- can't see it.
-create function public.update_expense(
+create function expense_splitter.update_expense(
   p_group_id uuid,
   p_expense_id uuid,
   p_description text,
@@ -80,7 +80,7 @@ begin
     raise exception 'An expense needs at least one split' using errcode = 'check_violation';
   end if;
 
-  update public.expenses set
+  update expense_splitter.expenses set
     description = btrim(p_description),
     amount = p_amount,
     currency = p_currency,
@@ -97,15 +97,15 @@ begin
     raise exception 'Expense % not found', p_expense_id using errcode = 'no_data_found';
   end if;
 
-  delete from public.expense_splits where expense_id = p_expense_id;
+  delete from expense_splitter.expense_splits where expense_id = p_expense_id;
 
-  insert into public.expense_splits (group_id, expense_id, member_id, amount, shares, percentage)
+  insert into expense_splitter.expense_splits (group_id, expense_id, member_id, amount, shares, percentage)
   select p_group_id, p_expense_id, s.member_id, s.amount, s.shares, s.percentage
   from jsonb_to_recordset(p_splits) as s(member_id uuid, amount bigint, shares numeric, percentage numeric);
 end;
 $$;
 
-revoke execute on function public.update_expense(uuid, uuid, text, bigint, text, numeric, boolean, uuid, text, timestamptz, text, text, jsonb)
+revoke execute on function expense_splitter.update_expense(uuid, uuid, text, bigint, text, numeric, boolean, uuid, text, timestamptz, text, text, jsonb)
   from public, anon;
-grant execute on function public.update_expense(uuid, uuid, text, bigint, text, numeric, boolean, uuid, text, timestamptz, text, text, jsonb)
+grant execute on function expense_splitter.update_expense(uuid, uuid, text, bigint, text, numeric, boolean, uuid, text, timestamptz, text, text, jsonb)
   to authenticated;

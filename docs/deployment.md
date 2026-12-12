@@ -1,13 +1,13 @@
 # Deployment guide
 
-How to put Expense Splitter online: a hosted Supabase project for the database and sign-ins, Vercel for the app, and Cloudflare Turnstile to keep bots out of the guest demo.
+How to put Expense Splitter online: the shared Supabase project for the database and sign-ins, Vercel for the app, and Cloudflare Turnstile to keep bots out of the guest demo.
 
 Do the parts in order. Each one ends with a quick check so you know it worked before moving on.
 
 | Part | What you do | Time |
 |------|-------------|------|
-| [1](#part-1-create-the-hosted-supabase-project) | Create the hosted Supabase project | 5 min |
-| [2](#part-2-push-the-migrations) | Push the database migrations | 5 min |
+| [1](#part-1-the-shared-supabase-project) | Understand the shared Supabase project | 2 min |
+| [2](#part-2-create-the-tables) | Create the tables and expose the schema | 5 min |
 | [3](#part-3-auth-settings) | Set the sign-in settings | 5 min |
 | [4](#part-4-deploy-to-vercel) | Deploy to Vercel | 10 min |
 | [5](#part-5-cloudflare-turnstile) | Create a Turnstile key and switch on bot protection | 10 min |
@@ -19,76 +19,88 @@ You need free accounts on [Supabase](https://supabase.com), [Vercel](https://ver
 
 ---
 
-## Part 1: Create the hosted Supabase project
+## Part 1: The shared Supabase project
 
-1. Open the [Supabase dashboard](https://supabase.com/dashboard) and choose **New project**.
-2. Fill in:
-   - **Name:** `expense-splitter`
-   - **Database password:** choose **Generate a password**, then save it in your password manager. You'll need it in Part 2.
-   - **Region:** the one closest to where most visitors are. Vercel will run the app in the same region later.
-3. Choose **Create new project** and wait about two minutes until it says it's ready.
-4. Find the **project ref**: it's the 20 lowercase letters in the dashboard address, `supabase.com/dashboard/project/<project-ref>`. Note it down; it isn't secret.
+Supabase's free plan allows two active projects, so this app shares the `frontend-projects` project with other apps. Each app keeps its tables and functions in its own schema. This one's is `expense_splitter`, and nothing goes in `public`.
 
-**Check:** the project's home page shows "Project status: Healthy" (or no warning banner).
+Some things belong to the whole project, so changing them affects every app in it:
+
+- **The user list.** Someone who signed up in another app can sign in here with the same email and password. This app marks its own sign-ups with `app: "expense-splitter"`, and only those get a profile or are deleted by the guest cleanup.
+- **Sign-in settings:** email confirmation, password length, anonymous sign-ins, CAPTCHA, the Site URL and the email sender.
+- **The migration history.** `db push` keeps one list per project, and it belongs to the first app that used it (Tastemap).
+
+> **Never run these from this folder against the shared project:** `db push --remote`, `migration repair`, `db pull`, `db reset --remote` or `config push`. The first three read or rewrite another app's migration history, `db reset --remote` erases every app's data, and `config push` overwrites every app's settings.
+
+If this folder was linked to the project, unlink it. That makes those commands fail safely, and it keeps the local stack on its own service versions (linking pins the hosted ones, and some can't be downloaded):
+
+```powershell
+npx supabase unlink
+```
 
 ---
 
-## Part 2: Push the migrations
+## Part 2: Create the tables
 
-The migrations in `supabase/migrations/` build the whole database: tables, Row Level Security, the write functions and the hourly job that deletes guests after 24 hours. You push them from your computer with the Supabase CLI that's already in the project.
+### Run the SQL
 
-Run these in the project folder.
+The files in `supabase/migrations/` build everything: the schema, tables, Row Level Security, the write functions and the hourly job that deletes guests after 24 hours. You run them in the dashboard's SQL Editor as one transaction, so if anything fails, nothing is changed.
 
-1. Sign the CLI in to your Supabase account. A browser tab opens; approve it there.
+1. Copy all the migrations to the clipboard. Run this in the project folder:
    ```powershell
-   npx supabase login
+   "begin;`n" + ((Get-ChildItem supabase/migrations/*.sql | Sort-Object Name | Get-Content -Raw -Encoding utf8) -join "`n") + "`ncommit;" | Set-Clipboard
    ```
-2. Link this folder to the hosted project. Replace `<project-ref>` with the ref from Part 1. When it asks, paste the database password.
-   ```powershell
-   npx supabase link --project-ref <project-ref>
-   ```
-3. Preview what will run. It should list the five migration files and change nothing yet.
-   ```powershell
-   npx supabase db push --remote --dry-run
-   ```
-4. Push them for real. It asks once before writing; answer `y`.
-   ```powershell
-   npx supabase db push --remote
-   ```
+2. In the [Supabase dashboard](https://supabase.com/dashboard), open `frontend-projects`, then **SQL Editor**, and start a new query.
+3. Paste and choose **Run**. If Supabase warns about the statements it found, check that the query starts with `begin;` and mentions only `expense_splitter`, then confirm.
 
-> **Two flags matter in CLI 3.5.** Without `--remote`, `db push` targets your *local* database, not the hosted one. And never add `--include-seed`: `supabase/seed.sql` holds the local test account, which must not exist on the live site.
+Don't run `supabase/seed.sql` there: it creates the local test account, which must not exist on the live site.
+
+### Expose the schema
+
+The app reads its tables through Supabase's Data API, which serves only the schemas you list.
+
+> **Run the SQL first.** If a listed schema doesn't exist, the Data API stops loading for the whole project, so every app in it fails until the schema is created or taken off the list.
+
+1. Open **Project Settings → Data API → Exposed schemas**.
+2. Add `expense_splitter`. Leave the ones already there, because other apps need them. Save.
+3. Reload the page and check that it's still listed.
 
 **Check:**
-- In the dashboard, **Table Editor** lists `profiles`, `groups`, `group_members`, `expenses`, `expense_splits`, `settlements` and `categories`, each marked as protected by RLS.
-- **Integrations → Cron** (or **Database → Cron Jobs**) shows `delete-expired-guests` running hourly at minute 17.
-- In **SQL Editor**, this runs without an error and returns `0` (the number of expired guests it deleted; there are none yet):
+- In **Table Editor**, switch the schema to `expense_splitter`. It lists `profiles`, `groups`, `group_members`, `expenses`, `expense_splits`, `settlements` and `categories`, each protected by RLS.
+- **Integrations → Cron** shows `expense-splitter-delete-expired-guests` running hourly at minute 17.
+- In **SQL Editor**, this returns `0`:
   ```sql
-  select public.delete_expired_guests();
+  select expense_splitter.delete_expired_guests();
   ```
 
 ### Later: new migrations
 
-Whenever a phase adds a file to `supabase/migrations/`, test it locally first (`npm run db:reset`, `npm run db:test`), merge it, then run step 4 again. The CLI pushes only the migrations the hosted database hasn't seen. Never edit a migration that's already been pushed; add a new one instead.
+Test a new migration locally first (`npm run db:reset`, `npm run db:test`) and merge it. Then run only that file in the SQL Editor, before deploying the code that needs it:
+
+```powershell
+"begin;`n" + (Get-Content supabase/migrations/<file>.sql -Raw -Encoding utf8) + "`ncommit;" | Set-Clipboard
+```
+
+Never edit a migration that has already run on the hosted project; add a new one. Supabase doesn't track which of this app's files have run, so note it in the pull request.
 
 ---
 
 ## Part 3: Auth settings
 
-These are set by hand in the dashboard. **Don't run `npx supabase config push`**: `supabase/config.jsonc` describes the local stack (its site URL is `localhost`), and pushing it would point the live sign-in emails at your computer.
+These apply to every app in the shared project, so some may already be set. Set them by hand in the dashboard. **Don't run `npx supabase config push`**: `supabase/config.jsonc` describes the local stack (its site URL is `localhost`), and pushing it would point every app's sign-in emails at your computer.
 
 Menu names below are from the **Authentication** section of the project's sidebar. Supabase moves these around now and then; if one isn't where it says, use the dashboard's search.
 
 1. **Sign In / Providers**
-   - **Allow anonymous sign-ins:** on. Guest mode depends on it.
+   - **Allow anonymous sign-ins:** on. Guest mode depends on it. It's on for the other apps too, so each app's security rules must limit a user to their own rows.
    - **Allow new users to sign up:** on.
    - Under **Email**: keep the provider enabled, and set **Minimum password length** to `8` (it matches the app's own check).
    - **Confirm email:** off (recommended, see the note below). Save.
-2. **URL Configuration**: leave it for now. You'll fill it in once Vercel gives you the live address (Part 4, step 6).
+2. **URL Configuration**: leave it for now. You'll add to it once Vercel gives you the live address (Part 4, step 6).
 3. **Rate Limits:** leave **Anonymous sign-ins** at the default (30 per hour per IP address). Turnstile in Part 5 is the main bot protection.
 
 > **Why turn "Confirm email" off?** Supabase's built-in email sender only delivers to members of your Supabase team, at most two emails an hour. With confirmation on, nobody else could finish signing up, and a guest keeping their demo would stay a guest until they clicked a link that never arrives. With it off, sign-up works at once, exactly as it does locally.
 >
-> Password-reset emails still use that sender, so they only reach your own team's addresses. To make resets work for everyone, add a custom SMTP provider later (for example [Resend](https://resend.com), which has a free tier): **Authentication → Emails → SMTP Settings**. Then you can also turn "Confirm email" back on if you want it.
+> Password-reset emails use the same sender unless the project has custom SMTP (**Authentication → Emails → SMTP Settings**). If another app already set that up, resets work here too.
 
 **Check:** **Sign In / Providers** shows anonymous sign-ins on and email confirmation off.
 
@@ -123,8 +135,8 @@ The app doesn't use the **secret key** at all, so don't copy it anywhere. It byp
 6. Tell both sides the address:
    - **Vercel:** **Settings → Environment Variables**, add `NEXT_PUBLIC_SITE_URL` = your address, with no slash at the end.
    - **Supabase:** **Authentication → URL Configuration**:
-     - **Site URL:** your address.
-     - **Redirect URLs:** add `https://<your-address>/**`. If you want sign-in emails to work from local development too, also add `http://localhost:3000/**`.
+     - **Site URL:** leave it if another app has set it. It's only a fallback, because this app sends its own return address with each email.
+     - **Redirect URLs:** keep the existing ones and add `https://<your-address>/**`. If you want sign-in emails to work from local development too, also add `http://localhost:3000/**`.
 7. Redeploy so the new variable takes effect: **Deployments**, the latest one's **⋯** menu, **Redeploy**. Values that start with `NEXT_PUBLIC_` are baked in at build time, so every change to one needs a redeploy.
 
 ### Node version
@@ -144,6 +156,8 @@ It has two keys:
 - **Site key:** public. It goes in Vercel as `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, and the app shows the check with it.
 - **Secret key:** private. It goes only in Supabase, which checks every sign-in with it. The app never sees it.
 
+> **Stop before the last step while the project is shared.** CAPTCHA is one switch for the whole project. Once it's on, every app's sign-in, sign-up and password reset must send a Turnstile token, and Tastemap doesn't yet, so nobody could sign in to it. You can create the widget and deploy the site key now, but turn CAPTCHA on in Supabase only after the other apps send tokens too. Their hostnames must be on the same widget, because Supabase holds one secret key. Until then, the limit of 30 anonymous sign-ins per hour per IP address is the only bot protection.
+
 ### Create the widget
 
 1. Sign in to the [Cloudflare dashboard](https://dash.cloudflare.com). You don't need a domain on Cloudflare.
@@ -162,7 +176,7 @@ The order matters. Once Supabase requires a check, every sign-in without one fai
 
 1. **Vercel:** **Settings → Environment Variables**, add `NEXT_PUBLIC_TURNSTILE_SITE_KEY` = the site key (Production and Preview). Redeploy.
 2. Open the live site and click **Try as Guest**. It should still work: the app now runs the check, and Supabase just doesn't require it yet.
-3. **Supabase:** **Authentication → Attack Protection** (called **Bot and Abuse Protection** in some layouts):
+3. Once every app in the project sends a token, **Supabase:** **Authentication → Attack Protection** (called **Bot and Abuse Protection** in some layouts):
    - **Enable CAPTCHA protection:** on.
    - **Provider:** Turnstile by Cloudflare.
    - **Secret key:** paste the Turnstile secret key.
@@ -207,7 +221,7 @@ Open a private window on the production address and run through:
 
 Then run Lighthouse on the landing page and on a group page (Chrome DevTools → **Lighthouse**, mode **Navigation**, device **Mobile**) and note the scores for the README.
 
-When you're done testing, delete your test account in **Authentication → Users**. Guests clean themselves up after 24 hours.
+When you're done testing, delete your test account in **Authentication → Users**. The list holds every app's users, so check the email first. Guests clean themselves up after 24 hours.
 
 ---
 
@@ -215,8 +229,10 @@ When you're done testing, delete your test account in **Authentication → Users
 
 | What you see | Likely cause | Fix |
 |--------------|--------------|-----|
-| `db push` says "Remote migration versions not found in local migrations directory" | Something was changed in the hosted database by hand | Don't use `--include-all` blindly; ask before repairing the history (`npx supabase migration list --remote` shows both sides) |
-| `db push` changed nothing on the hosted project | `--remote` was left out, so it ran against the local stack | Run it again with `--remote` |
+| `db push` says "Remote migration versions not found in local migrations directory" | The project is shared, and the history belongs to another app | Don't run the `migration repair` or `db pull` it suggests. Use the SQL Editor (Part 2) |
+| "Invalid schema: expense_splitter" (PGRST106), or groups don't load after signing in | The schema isn't exposed | Part 2, Expose the schema |
+| `npm run db:start` fails with `schema "expense_splitter" does not exist` | The local database is from before the schema move | `npx supabase start --ignore-health-check`, then `npm run db:reset` (erases local data) |
+| The local stack can't pull an image after linking | Linking pinned the hosted project's service versions | `npx supabase unlink`, delete any `*-version` files left in `supabase/.temp/`, then `npm run db:start` |
 | "The guest demo couldn't start just now" after Try as Guest | Anonymous sign-ins are off, or CAPTCHA is on in Supabase but the site key isn't deployed | Part 3 step 1; Part 5, site key first |
 | "We couldn't confirm you're not a bot" | The Turnstile hostname doesn't match the address, or the secret key in Supabase is wrong | Check the widget's hostnames and paste the secret again |
 | Sign-in emails link to `localhost` | Site URL still unset, or `config push` was run | Part 4 step 6 |
