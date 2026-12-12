@@ -38,6 +38,8 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
 const notices: Record<string, string> = {
   "link-expired": "That link has expired or was already used. Sign in, or ask for a new reset link.",
   "guest-unavailable": "The guest demo couldn't start just now. Please try again in a minute.",
+  "guest-limit":
+    "Too many demos were started from your network just now. Try again in an hour, or create an account.",
   "session-ended":
     "Your session ended, so you've been signed out. Guest demos are cleared after 24 hours. Sign in, or start a new guest demo.",
 };

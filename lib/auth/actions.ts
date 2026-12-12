@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { AuthError } from "@supabase/supabase-js";
-import { startGuestSession } from "@/lib/data/guest";
+import { prepareDemo } from "@/lib/data/guest";
 import { DEMO_NUDGE_COOKIE } from "@/lib/guest-nudge";
 import { siteUrl } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
@@ -183,14 +183,19 @@ export async function signOut(): Promise<void> {
   redirect("/");
 }
 
-/** "Try as Guest": start (or resume) the demo session. */
-export async function tryAsGuest(formData: FormData): Promise<void> {
+/**
+ * Opens the demo for the current session, or answers `ready: false` when there
+ * isn't one. The browser then signs in anonymously and calls this again.
+ */
+export async function openDemo(): Promise<{ ready: false }> {
+  let ready: boolean;
   try {
-    await startGuestSession(captchaTokenFrom(formData));
+    ready = await prepareDemo();
   } catch (error) {
     console.error(error);
     redirect("/sign-in?error=guest-unavailable");
   }
+  if (!ready) return { ready: false };
   revalidatePath("/", "layout");
   redirect("/groups");
 }

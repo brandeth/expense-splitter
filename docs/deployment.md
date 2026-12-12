@@ -67,7 +67,7 @@ The app reads its tables through Supabase's Data API, which serves only the sche
 **Check:**
 - In **Table Editor**, switch the schema to `expense_splitter`. It lists `profiles`, `groups`, `group_members`, `expenses`, `expense_splits`, `settlements` and `categories`, each protected by RLS.
 - **Integrations → Cron** shows `expense-splitter-delete-expired-guests` running hourly at minute 17.
-- In **SQL Editor**, this returns `0`:
+- In **SQL Editor**, this returns `0` on a new setup, or the number of expired guests it just deleted:
   ```sql
   select expense_splitter.delete_expired_guests();
   ```
@@ -78,6 +78,12 @@ Test a new migration locally first (`npm run db:reset`, `npm run db:test`) and m
 
 ```powershell
 "begin;`n" + (Get-Content supabase/migrations/<file>.sql -Raw -Encoding utf8) + "`ncommit;" | Set-Clipboard
+```
+
+For example, the storage limits (added after the first deploy):
+
+```powershell
+"begin;`n" + (Get-Content supabase/migrations/20261212090000_abuse_limits.sql -Raw -Encoding utf8) + "`ncommit;" | Set-Clipboard
 ```
 
 Never edit a migration that has already run on the hosted project; add a new one. Supabase doesn't track which of this app's files have run, so note it in the pull request.
@@ -96,7 +102,7 @@ Menu names below are from the **Authentication** section of the project's sideba
    - Under **Email**: keep the provider enabled, and set **Minimum password length** to `8` (it matches the app's own check).
    - **Confirm email:** off (recommended, see the note below). Save.
 2. **URL Configuration**: leave it for now. You'll add to it once Vercel gives you the live address (Part 4, step 6).
-3. **Rate Limits:** leave **Anonymous sign-ins** at the default (30 per hour per IP address). Turnstile in Part 5 is the main bot protection.
+3. **Rate Limits:** leave **Anonymous sign-ins** at the default (30 per hour per IP address). Guest sessions start in the visitor's browser, so each visitor has their own limit.
 
 > **Why turn "Confirm email" off?** Supabase's built-in email sender only delivers to members of your Supabase team, at most two emails an hour. With confirmation on, nobody else could finish signing up, and a guest keeping their demo would stay a guest until they clicked a link that never arrives. With it off, sign-up works at once, exactly as it does locally.
 >
@@ -156,7 +162,7 @@ It has two keys:
 - **Site key:** public. It goes in Vercel as `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, and the app shows the check with it.
 - **Secret key:** private. It goes only in Supabase, which checks every sign-in with it. The app never sees it.
 
-> **Stop before the last step while the project is shared.** CAPTCHA is one switch for the whole project. Once it's on, every app's sign-in, sign-up and password reset must send a Turnstile token, and Tastemap doesn't yet, so nobody could sign in to it. You can create the widget and deploy the site key now, but turn CAPTCHA on in Supabase only after the other apps send tokens too. Their hostnames must be on the same widget, because Supabase holds one secret key. Until then, the limit of 30 anonymous sign-ins per hour per IP address is the only bot protection.
+> **Stop before the last step while the project is shared.** CAPTCHA is one switch for the whole project. Once it's on, every app's sign-in, sign-up and password reset must send a Turnstile token, and Tastemap doesn't yet, so nobody could sign in to it. You can create the widget and deploy the site key now, but turn CAPTCHA on in Supabase only after the other apps send tokens too. Their hostnames must be on the same widget, because Supabase holds one secret key. Until then, two things limit abuse: 30 anonymous sign-ins per hour per IP address, and the storage limits in the database (the `abuse_limits` migration). They slow a bot down but don't stop one that uses many addresses. If you see a flood of guests in **Authentication → Users**, turn off **Allow anonymous sign-ins**; accounts keep working.
 
 ### Create the widget
 
