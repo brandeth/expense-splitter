@@ -9,6 +9,14 @@ import { cn } from "@/lib/cn";
 const firstName = (name: string) => name.split(/\s+/)[0];
 
 /**
+ * Inside a `Reveal`, the panels fill in one after another once the card has
+ * risen, and each panel's rows follow it. Elsewhere these do nothing.
+ */
+const PANEL_MS = { balance: 150, recent: 250, settle: 350 };
+const ROW_STAGGER_MS = 60;
+const after = (ms: number) => ({ "--reveal-after": `${ms}ms` }) as React.CSSProperties;
+
+/**
  * A miniature of the group dashboard, drawn from the sample data. It's a
  * picture, not a control: hidden from assistive tech and never focusable, with
  * a one-sentence summary in its place.
@@ -50,7 +58,7 @@ export function ProductPreview({ preview, className }: { preview: LandingPreview
 
         <div className="grid gap-3 p-3 @[34rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] @[34rem]:p-4">
           {/* Balances */}
-          <div className="flex flex-col rounded-lg border border-border-subtle p-3">
+          <div style={after(PANEL_MS.balance)} className="reveal-rise flex flex-col rounded-lg border border-border-subtle p-3">
             <p className="text-xs text-text-secondary">Your balance</p>
             <Amount
               minor={yourBalance}
@@ -63,8 +71,11 @@ export function ProductPreview({ preview, className }: { preview: LandingPreview
             {/* Narrow previews skip the member list, so the hero stays short on phones.
                 Its rows share the height left beside the taller column. */}
             <ul className="mt-3 hidden flex-1 flex-col divide-y divide-border-subtle border-t border-border-subtle @[34rem]:flex">
-              {balances.map(({ member, balance }) => (
-                <li key={member.id} className="flex flex-1 items-center gap-2 py-1 text-xs">
+              {balances.map(({ member, balance }, index) => (
+                <li
+                  key={member.id}
+                  style={after(PANEL_MS.balance + 150 + index * ROW_STAGGER_MS)}
+                  className="reveal-rise flex flex-1 items-center gap-2 py-1 text-xs">
                   <Avatar name={member.name} color={member.avatarColor} size="sm" />
                   <span className="min-w-0 flex-1 truncate">{member.id === you.id ? "You" : member.name}</span>
                   <Amount minor={balance} currency={group.currency} variant="balance" className="font-medium" />
@@ -75,11 +86,15 @@ export function ProductPreview({ preview, className }: { preview: LandingPreview
 
           <div className="flex min-w-0 flex-col gap-3">
             {/* Recent expenses */}
-            <div className="rounded-lg border border-border-subtle">
+            <div style={after(PANEL_MS.recent)} className="reveal-rise rounded-lg border border-border-subtle">
               <p className="px-3 pt-2.5 text-xs font-semibold">Recent</p>
               <ul className="divide-y divide-border-subtle">
-                {recent.map(({ expense, payer, converted }) => (
-                  <li key={expense.id} className="flex items-center gap-2.5 px-3 py-2">
+                {recent.map(({ expense, payer, converted }, index) => (
+                  <li
+                    key={expense.id}
+                    style={after(PANEL_MS.recent + 150 + index * ROW_STAGGER_MS)}
+                    className="reveal-rise flex items-center gap-2.5 px-3 py-2"
+                  >
                     <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-bg-tertiary text-text-secondary">
                       <CategoryIcon category={expense.category} className="size-3.5" />
                     </span>
@@ -105,14 +120,18 @@ export function ProductPreview({ preview, className }: { preview: LandingPreview
             </div>
 
             {/* Settle up */}
-            <div className="rounded-lg border border-border-subtle p-3">
+            <div style={after(PANEL_MS.settle)} className="reveal-rise rounded-lg border border-border-subtle p-3">
               <div className="flex items-baseline justify-between gap-2">
                 <p className="text-xs font-semibold">Settle up</p>
                 <p className="font-mono text-[0.6875rem] text-text-tertiary">{suggestions.length} payments</p>
               </div>
               <ul className="mt-2 space-y-2">
-                {suggestions.slice(0, 2).map((debt) => (
-                  <li key={`${debt.from}-${debt.to}`} className="flex items-center gap-2 text-xs">
+                {suggestions.slice(0, 2).map((debt, index) => (
+                  <li
+                    key={`${debt.from}-${debt.to}`}
+                    style={after(PANEL_MS.settle + 150 + index * ROW_STAGGER_MS)}
+                    className="reveal-rise flex items-center gap-2 text-xs"
+                  >
                     {avatarOf(debt.from)}
                     <ArrowRight className="size-3 shrink-0 text-text-tertiary" />
                     {avatarOf(debt.to)}
@@ -123,7 +142,9 @@ export function ProductPreview({ preview, className }: { preview: LandingPreview
                   </li>
                 ))}
               </ul>
-              <span className="mt-3 flex h-7 items-center justify-center gap-1.5 rounded-md bg-accent text-xs font-semibold text-bg-primary">
+              <span
+                style={after(PANEL_MS.settle + 150 + 2 * ROW_STAGGER_MS)}
+                className="reveal-rise mt-3 flex h-7 items-center justify-center gap-1.5 rounded-md bg-accent-solid text-xs font-semibold text-on-accent">
                 <Check className="size-3.5" />
                 Record payment
               </span>

@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, IconButton } from "@/components/ui/button";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ThemeSwitch } from "@/components/theme/theme-switch";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { CurrencyCode } from "@/components/ui/currency-code";
 import { InteractiveDemos, PickerDemos } from "./interactive-demos";
@@ -22,7 +23,10 @@ export default function UiPage() {
   return (
     <main id="main" tabIndex={-1} className="mx-auto max-w-content px-4 py-10 focus:outline-none">
       <h1 className="text-2xl font-extrabold tracking-tight">UI primitives</h1>
-      <ThemeToggle className="mt-4 max-w-56" />
+      <div className="mt-4 flex items-center gap-4">
+        <ThemeToggle className="max-w-56" />
+        <ThemeSwitch />
+      </div>
 
       <Section title="Buttons">
         <div className="flex flex-wrap items-center gap-3">

@@ -410,7 +410,7 @@ function ChecklistItem({ done, children }: { done: boolean; children: React.Reac
         aria-hidden="true"
         className={cn(
           "mt-px inline-flex size-4.5 shrink-0 items-center justify-center rounded-sm",
-          done ? "bg-accent text-bg-primary" : "border border-border",
+          done ? "bg-accent-solid text-on-accent" : "border border-border",
         )}
       >
         {done && <Check className="size-3.5" strokeWidth={2.5} />}

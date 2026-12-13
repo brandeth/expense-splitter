@@ -37,12 +37,21 @@ function Wash({ id }: { id: string }) {
   );
 }
 
-/** A tick or plus on a success-tinted disc. */
-function Badge({ x, y, kind }: { x: number; y: number; kind: "check" | "plus" }) {
+/**
+ * A tick or plus on a success-tinted disc. `draw` lets the scroll reveal draw
+ * the mark in (`reveal-draw` in app/globals.css).
+ */
+function Badge({ x, y, kind, draw }: { x: number; y: number; kind: "check" | "plus"; draw?: boolean }) {
   return (
     <g transform={`translate(${x} ${y})`}>
       <circle r="19" fill="var(--ill-success-bg)" stroke="var(--ill-line)" />
-      <path d={kind === "check" ? "M-8 0l5.5 5.5L8-6" : "M-8 0H8M0-8V8"} stroke="var(--ill-success)" strokeWidth="4.2" />
+      <path
+        d={kind === "check" ? "M-8 0l5.5 5.5L8-6" : "M-8 0H8M0-8V8"}
+        stroke="var(--ill-success)"
+        strokeWidth="4.2"
+        pathLength={draw ? 1 : undefined}
+        className={draw ? "reveal-draw art-tick" : undefined}
+      />
     </g>
   );
 }
@@ -107,18 +116,31 @@ export function SettleUpArt({ className }: ArtProps) {
       <rect x="10" y="27" width="95" height="57" rx="12" fill="url(#art-wallet)" />
       <path fill="var(--ill-paper)" d="M110 51v12a5 5 0 0 1-5 5H84a11 11 0 0 1 0-22h21a5 5 0 0 1 5 5Z" />
       <circle cx="85" cy="57" r="4" stroke="none" fill="var(--ill-deep)" />
-      <Badge x={101} y={78} kind="check" />
+      <Badge x={101} y={78} kind="check" draw />
     </Art>
   );
 }
 
-/** The dashed arrow between two steps. */
-export function StepArrow({ className }: ArtProps) {
+const ARROW_PATH = "M4 27C40 6 84 6 122 26";
+
+/**
+ * The dashed arrow between two steps. A dashed stroke can't be drawn in with a
+ * dash offset (it would shift its own dashes), so the dashes sit under a mask:
+ * a solid copy of the path that the scroll reveal draws in, laying them down
+ * one by one like a trail. Then the arrowhead pops in. `id` names the mask and
+ * must be unique on the page.
+ */
+export function StepArrow({ id, className }: ArtProps & { id: string }) {
   return (
     <Art viewBox="0 0 128 40" className={className}>
+      <defs>
+        <mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="40">
+          <path d={ARROW_PATH} stroke="#fff" strokeWidth="8" pathLength={1} className="reveal-draw art-trail" />
+        </mask>
+      </defs>
       <g stroke="var(--ill-tint-3)" strokeWidth="2.5">
-        <path strokeDasharray="6 6" d="M4 27C40 6 84 6 122 26" />
-        <path d="m115 14 9 13-15 3" />
+        <path strokeDasharray="6 6" d={ARROW_PATH} mask={`url(#${id})`} />
+        <path d="m115 14 9 13-15 3" className="reveal-pop art-arrowhead" />
       </g>
     </Art>
   );

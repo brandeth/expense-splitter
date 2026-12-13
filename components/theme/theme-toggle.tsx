@@ -22,7 +22,8 @@ function readPreference(): ThemePreference {
   }
 }
 
-function subscribe(onChange: () => void) {
+/** Calls back when the theme choice changes here or in another tab. */
+export function subscribeToTheme(onChange: () => void) {
   window.addEventListener(THEME_EVENT, onChange);
   // Keeps other tabs in sync.
   window.addEventListener("storage", onChange);
@@ -32,7 +33,8 @@ function subscribe(onChange: () => void) {
   };
 }
 
-function applyPreference(preference: ThemePreference) {
+/** Saves the choice ("system" clears it) and applies it to <html>. */
+export function applyPreference(preference: ThemePreference) {
   const root = document.documentElement;
   try {
     if (preference === "system") localStorage.removeItem(THEME_STORAGE_KEY);
@@ -48,7 +50,7 @@ function applyPreference(preference: ThemePreference) {
 /** Segmented System / Light / Dark control built on native radio inputs. */
 export function ThemeToggle({ className }: { className?: string }) {
   const name = useId();
-  const preference = useSyncExternalStore(subscribe, readPreference, () => "system" as const);
+  const preference = useSyncExternalStore(subscribeToTheme, readPreference, () => "system" as const);
 
   return (
     <fieldset className={cn("flex items-center justify-between gap-3", className)}>

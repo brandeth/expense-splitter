@@ -34,6 +34,10 @@
   --color-accent: #2a62d6;
   --color-accent-hover: #2156c9;
   --color-accent-subtle: #e7eefc;
+  /* Filled buttons and other solid blue that carries white: white on it is 5.5:1 (hover 6.5:1). */
+  --color-accent-solid: #2a62d6;
+  --color-accent-solid-hover: #2156c9;
+  --color-on-accent: #ffffff;
 
   --color-success: #0a7e55;
   --color-warning: #b5790a;
@@ -117,6 +121,14 @@
     --color-accent: #5b8def;
     --color-accent-hover: #7fa6f5;
     --color-accent-subtle: #15203a;
+  --color-accent-solid: #3d70d9;
+  --color-accent-solid-hover: #2a62d6;
+  --color-on-accent: #ffffff;
+    /* Deeper than the accent, from the reference design: white on #5b8def is only 3.2:1,
+       on this 4.65:1 (hover 5.5:1). Links, focus and accent text keep the brighter accent. */
+    --color-accent-solid: #3d70d9;
+    --color-accent-solid-hover: #2a62d6;
+    --color-on-accent: #ffffff;
 
     --color-success: #36d29a;
     --color-warning: #e3b341;

@@ -11,6 +11,8 @@ import { useRef } from "react";
  *   drawing, and on leave they finish the cycle they're in, so they come back
  *   to rest instead of snapping. A CSS `:hover` rule can't do that.
  * - Burst parts (`.ds-spark`) play once from the start on every enter.
+ * - Entrance groups (`.ds-enter-*`) are left alone: they wrap the moving parts
+ *   rather than carry those classes, so they play once on load and never loop.
  *
  * With reduced motion the CSS defines no animations, so there's nothing to drive.
  */

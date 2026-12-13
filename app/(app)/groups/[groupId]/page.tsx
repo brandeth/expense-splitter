@@ -1,24 +1,24 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { HandCoins, Plus, Receipt, Scale, SearchX, Settings, UserPlus, Wallet } from "lucide-react";
+import { CircleDollarSign, Handshake, Plus, Receipt, SearchX, Settings, UserPlus } from "lucide-react";
 import { ActivityFilters } from "@/components/dashboard/activity-filters";
 import { ActivityList } from "@/components/dashboard/activity-list";
-import { CategoryBreakdown, MemberBalances } from "@/components/dashboard/balance-cards";
-import { Card, StatCard } from "@/components/dashboard/card";
+import { CategoryBreakdown, GroupBalanceCard, MemberBalances } from "@/components/dashboard/balance-cards";
+import { Card } from "@/components/dashboard/card";
 import { PageHeader } from "@/components/dashboard/page-header";
-import { DashboardSkeleton } from "@/components/dashboard/skeletons";
+import { PanelSkeleton } from "@/components/dashboard/skeletons";
 import { Amount } from "@/components/ui/amount";
 import { AvatarStack } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { buttonStyles } from "@/components/ui/button";
+import { buttonStyles, iconButtonStyles } from "@/components/ui/button";
 import { CurrencyCode } from "@/components/ui/currency-code";
 import { SettleUp } from "@/components/settlements/settle-up";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/data/auth";
 import { getExchangeRates } from "@/lib/data/rates";
 import { getNow } from "@/lib/data/time";
-import { isSettled, summarizeGroup } from "@/lib/domain/balances";
+import { summarizeGroup } from "@/lib/domain/balances";
 import {
   activeMembers,
   activityFeed,
@@ -89,6 +89,16 @@ async function GroupDashboard({
         description={group.description || undefined}
         meta={
           <>
+            {group.expenses.length > 0 && (
+              <>
+                <span className="flex items-center gap-1.5">
+                  <CircleDollarSign aria-hidden="true" className="size-4 text-text-tertiary" />
+                  <Amount minor={summary.totalSpent} currency={group.currency} className="font-semibold text-text-primary" />
+                  total spent
+                </span>
+                <span className="figures">{countNote(group)}</span>
+              </>
+            )}
             <span className="flex items-center gap-2">
               <AvatarStack members={members.slice(0, 6)} size="sm" />
               {members.length} {members.length === 1 ? "member" : "members"}
@@ -101,10 +111,12 @@ async function GroupDashboard({
         }
         actions={
           <>
-            <Link href={settingsHref} className={buttonStyles({ variant: "secondary" })}>
-              <Settings aria-hidden="true" />
-              Settings
-            </Link>
+            {suggestions.length > 0 && (
+              <a href="#settle-up" className={buttonStyles({ variant: "secondary" })}>
+                <Handshake aria-hidden="true" />
+                Settle up
+              </a>
+            )}
             {/* The most-used action: in the header on wide screens, floating within thumb reach below that. */}
             {/* A wrapper carries the visibility: cn() doesn't merge, so `hidden` can't beat the button's inline-flex. */}
             <div className="hidden lg:block">
@@ -113,6 +125,14 @@ async function GroupDashboard({
                 Add expense
               </Link>
             </div>
+            <Link
+              href={settingsHref}
+              aria-label="Group settings"
+              title="Group settings"
+              className={iconButtonStyles({ variant: "secondary", size: "md" })}
+            >
+              <Settings aria-hidden="true" />
+            </Link>
             <Link
               href={addHref}
               className={buttonStyles({
@@ -127,87 +147,77 @@ async function GroupDashboard({
         }
       />
 
-      <div className="mt-6">
-        <h2 className="sr-only">Your totals</h2>
-        <div className="grid gap-3 min-[25rem]:grid-cols-2 xl:grid-cols-4">
-          <StatCard
-            icon={Scale}
-            label="Your balance"
-            tone="accent"
-            footnote={!you ? "You're not a member" : balanceNote(you.balance)}
-          >
-            {!you || isSettled(you.balance) ? (
-              <span>Settled</span>
-            ) : (
-              <Amount minor={you.balance} currency={group.currency} variant="balance" />
-            )}
-          </StatCard>
-          <StatCard icon={Wallet} label="You paid" footnote="For the whole group">
-            <Amount minor={you?.paid ?? 0} currency={group.currency} />
-          </StatCard>
-          <StatCard icon={Receipt} label="Your share" footnote="Of all expenses">
-            <Amount minor={you?.share ?? 0} currency={group.currency} />
-          </StatCard>
-          <StatCard icon={HandCoins} label="Total spent" footnote={countNote(group)}>
-            <Amount minor={summary.totalSpent} currency={group.currency} />
-          </StatCard>
-        </div>
-      </div>
-
-      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_var(--detail-pane-width)]">
-        <div className="flex min-w-0 flex-col gap-6">
-          <Card
-              id="settle-up"
-              title="Settle up"
-              titleId="settle-up-heading"
-              description={
-                suggestions.length > 0 ? "The fewest payments that bring everyone back to zero." : undefined
-              }
-            >
-              <SettleUp
-                group={group}
-                userId={user.id}
-                rates={rates}
-                now={now}
-                today={utcToday(now)}
-                headingId="settle-up-heading"
-              />
-            </Card>
-
-          <Card title="Activity" titleId="activity" description="Expenses and payments, newest first." bodyClassName="px-3 pb-3 sm:px-4">
-            {group.expenses.length + group.settlements.length > 0 && (
-              <ActivityFilters
-                basePath={groupHref}
-                filter={filter}
-                categories={groupCategories(group)}
-                members={group.members.map((member) => ({
-                  id: member.id,
-                  label: member.userId === user.id ? "You" : member.removedAt ? `${member.name} (left)` : member.name,
-                }))}
-                presets={monthPresets(group)}
-                chips={filterChips(group, filter, user.id)}
-                shown={filtered.expenses.length}
-                total={group.expenses.length}
-                paymentsHidden={Boolean(filter.category) && group.settlements.length > 0}
-              />
-            )}
-            {feed.length > 0 ? (
-              <ActivityList items={feed} userId={user.id} now={now} editable focusAfterDeleteId="activity" />
-            ) : filtering ? (
-              <NoMatches clearHref={groupHref} />
-            ) : (
-              <NoActivity settingsHref={settingsHref} addHref={addHref} soloGroup={members.length < 2} />
-            )}
-          </Card>
+      {/* One grid. The DOM order is the phone order: your balance, settle up, activity, member
+          balances, categories. From xl, Activity is placed in the wide first column (placed, not
+          reordered) and the rest stack in the side column; the last row absorbs Activity's height,
+          so the side cards stay together at the top. */}
+      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_var(--detail-pane-width)] xl:grid-rows-[auto_auto_auto_1fr] xl:items-start">
+        <div className="min-w-0 xl:col-start-2">
+          <GroupBalanceCard position={you} currency={group.currency} />
         </div>
 
-        <div className="flex min-w-0 flex-col gap-6">
+        <Card
+          id="settle-up"
+          title="Settle up"
+          titleId="settle-up-heading"
+          description={suggestions.length > 0 ? "The fewest payments that bring everyone back to zero." : undefined}
+          className="min-w-0 xl:col-start-2"
+        >
+          <SettleUp
+            group={group}
+            userId={user.id}
+            rates={rates}
+            now={now}
+            today={utcToday(now)}
+            headingId="settle-up-heading"
+          />
+        </Card>
+
+        <Card
+          title="Activity"
+          titleId="activity"
+          toolbar={
+            group.expenses.length + group.settlements.length > 0 ? (
+              <p className="figures text-xs text-text-secondary">{activityCount(group)}</p>
+            ) : undefined
+          }
+          className="min-w-0 xl:col-start-1 xl:row-span-4 xl:row-start-1"
+          bodyClassName="px-3 pb-3 sm:px-4"
+        >
+          {group.expenses.length + group.settlements.length > 0 && (
+            <ActivityFilters
+              basePath={groupHref}
+              filter={filter}
+              categories={groupCategories(group)}
+              members={group.members.map((member) => ({
+                id: member.id,
+                label: member.userId === user.id ? "You" : member.removedAt ? `${member.name} (left)` : member.name,
+              }))}
+              presets={monthPresets(group)}
+              chips={filterChips(group, filter, user.id)}
+              shown={filtered.expenses.length}
+              total={group.expenses.length}
+              paymentsHidden={Boolean(filter.category) && group.settlements.length > 0}
+            />
+          )}
+          {feed.length > 0 ? (
+            <ActivityList items={feed} userId={user.id} now={now} editable focusAfterDeleteId="activity" />
+          ) : filtering ? (
+            <NoMatches clearHref={groupHref} />
+          ) : (
+            <NoActivity settingsHref={settingsHref} addHref={addHref} soloGroup={members.length < 2} />
+          )}
+        </Card>
+
+        <div className="min-w-0 xl:col-start-2">
           <MemberBalances
             rows={memberBalances(group)}
             currency={group.currency}
             userId={user.id}
             manageHref={`${settingsHref}#members`}
           />
+        </div>
+        <div className="min-w-0 xl:col-start-2">
           <CategoryBreakdown
             rows={categoryBreakdown([filtered])}
             currency={group.currency}
@@ -226,15 +236,17 @@ async function GroupDashboard({
   );
 }
 
-function balanceNote(balance: number) {
-  if (isSettled(balance)) return "You're all square";
-  return balance > 0 ? "You're owed overall" : "You owe overall";
+const plural = (count: number, word: string) => `${count} ${count === 1 ? word : `${word}s`}`;
+
+/** "13 expenses", for the header. */
+function countNote(group: Group) {
+  return plural(group.expenses.length, "expense");
 }
 
-function countNote(group: Group) {
-  const expenses = `${group.expenses.length} ${group.expenses.length === 1 ? "expense" : "expenses"}`;
-  if (group.settlements.length === 0) return expenses;
-  return `${expenses}, ${group.settlements.length} ${group.settlements.length === 1 ? "payment" : "payments"}`;
+/** "13 expenses · 2 payments", beside the Activity heading. */
+function activityCount(group: Group) {
+  const expenses = plural(group.expenses.length, "expense");
+  return group.settlements.length === 0 ? expenses : `${expenses} · ${plural(group.settlements.length, "payment")}`;
 }
 
 function NoMatches({ clearHref }: { clearHref: string }) {
@@ -283,13 +295,41 @@ function NoActivity({
   );
 }
 
+/** Mirrors the dashboard's grid, card for card, so nothing jumps when it arrives. */
 function GroupSkeleton() {
   return (
     <div role="status" aria-busy="true" aria-label="Loading group">
       <Skeleton className="h-8 w-64 max-w-full" />
       <Skeleton className="mt-2 h-5 w-96 max-w-full" />
-      <Skeleton className="mt-3 h-7 w-72 max-w-full" />
-      <DashboardSkeleton label="Loading group dashboard" />
+      <Skeleton className="mt-3 h-7 w-md max-w-full" />
+      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_var(--detail-pane-width)] xl:grid-rows-[auto_auto_auto_1fr] xl:items-start">
+        <div className="rounded-lg border border-border bg-surface p-4 sm:p-5 xl:col-start-2">
+          <div className="flex gap-4">
+            <Skeleton className="size-10 shrink-0" />
+            <div className="flex-1">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="mt-1.5 h-9 w-36" />
+              <Skeleton className="mt-1.5 h-3 w-40" />
+            </div>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-3 border-t border-border-subtle pt-4">
+            <Skeleton className="h-9 w-24" />
+            <Skeleton className="h-9 w-24" />
+          </div>
+        </div>
+        <div className="xl:col-start-2">
+          <PanelSkeleton rows={3} />
+        </div>
+        <div className="xl:col-start-1 xl:row-span-4 xl:row-start-1">
+          <PanelSkeleton rows={8} />
+        </div>
+        <div className="xl:col-start-2">
+          <PanelSkeleton rows={4} />
+        </div>
+        <div className="xl:col-start-2">
+          <PanelSkeleton rows={4} />
+        </div>
+      </div>
     </div>
   );
 }

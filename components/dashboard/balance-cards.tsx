@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowDownLeft, ArrowRight, ArrowUpRight, Check } from "lucide-react";
+import { cn } from "@/lib/cn";
+import { isSettled } from "@/lib/domain/balances";
 import { Amount } from "@/components/ui/amount";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -23,7 +25,7 @@ function counterpart(suggestion: Suggestion): Member {
 /**
  * Settle-up suggestions, phrased as nudges. The ones involving you come
  * first; amounts too small to bother with are listed quietly at the end.
- * On the group page each row can carry a "Record payment" (`action`).
+ * On the group page each row can carry a "Record" button (`action`).
  */
 export function SuggestionList({
   suggestions,
@@ -32,11 +34,11 @@ export function SuggestionList({
 }: {
   suggestions: Suggestion[];
   showGroup?: boolean;
-  /** A control at the end of each row (the group page's "Record payment"). */
+  /** A control at the end of each row (the group page's "Record"). */
   action?: (suggestion: Suggestion) => React.ReactNode;
 }) {
   return (
-    <ul className="flex flex-col divide-y divide-border-subtle">
+    <ul className="@container flex flex-col divide-y divide-border-subtle">
       {suggestions.map((suggestion) => {
         const other = counterpart(suggestion);
         const yours = suggestion.role !== "others";
@@ -53,9 +55,10 @@ export function SuggestionList({
                 <Avatar name={suggestion.toMember.name} color={suggestion.toMember.avatarColor} size="sm" className="ring-2 ring-surface" />
               </span>
             )}
-            {/* On narrow screens the amount sits under the sentence, so neither gets squeezed. */}
-            <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
-              <div className="min-w-0 sm:flex-1">
+            {/* In a narrow list (a phone, or the group page's side column) the amount sits under
+                the sentence, so neither gets squeezed. */}
+            <div className="min-w-0 flex-1 @md:flex @md:items-center @md:gap-3">
+              <div className="min-w-0 @md:flex-1">
                 <p className={yours ? "font-medium" : "text-sm"}>{suggestionSentence(suggestion)}</p>
                 {(showGroup || suggestion.small) && (
                   <p className="mt-0.5 text-xs text-text-secondary">
@@ -65,7 +68,7 @@ export function SuggestionList({
                   </p>
                 )}
               </div>
-              <div className="mt-1 sm:mt-0">
+              <div className="mt-1 @md:mt-0">
                 {suggestion.role === "you-pay" ? (
                   <Amount minor={-suggestion.amount} currency={suggestion.group.currency} variant="balance" showIcon className="font-semibold" />
                 ) : suggestion.role === "you-receive" ? (
@@ -130,6 +133,86 @@ export function AllSettled({
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * Your position in one group, at the top of its side column: what you're owed
+ * or owe in words and as a large figure, then what you paid and your share.
+ * The border takes the balance's color; the figure keeps its sign and the
+ * heading says it in words, so color is never the only cue.
+ */
+export function GroupBalanceCard({
+  position,
+  currency,
+}: {
+  /** Null when you aren't a member of the group. */
+  position: { balance: number; paid: number; share: number } | null;
+  currency: string;
+}) {
+  const settled = !position || isSettled(position.balance);
+  const owed = !settled && position.balance > 0;
+  const Icon = settled ? Check : owed ? ArrowDownLeft : ArrowUpRight;
+  const heading = !position ? "You're not in this group" : settled ? "You're all square" : owed ? "You are owed" : "You owe";
+  const note = !position
+    ? "Balances below cover its members."
+    : settled
+      ? "Nothing to pay or collect here."
+      : owed
+        ? "Others owe you across this group."
+        : "You owe others in this group.";
+
+  return (
+    <section
+      aria-labelledby="your-balance"
+      className={cn(
+        "rounded-lg border bg-surface p-4 sm:p-5",
+        settled ? "border-border" : owed ? "border-owed/50" : "border-owe/50",
+      )}
+    >
+      <div className="flex gap-4">
+        <span
+          aria-hidden="true"
+          className={cn(
+            "inline-flex size-10 shrink-0 items-center justify-center rounded-md",
+            settled ? "bg-bg-tertiary text-text-secondary" : owed ? "bg-owed-subtle text-owed" : "bg-owe-subtle text-owe",
+          )}
+        >
+          <Icon className="size-5" />
+        </span>
+        <div className="min-w-0">
+          <h2 id="your-balance" className="text-sm text-text-secondary">
+            {heading}
+          </h2>
+          {position && (
+            <p className="mt-0.5 text-3xl font-bold">
+              {settled ? (
+                <Amount minor={0} currency={currency} />
+              ) : (
+                <Amount minor={position.balance} currency={currency} variant="balance" />
+              )}
+            </p>
+          )}
+          <p className="mt-1 text-xs text-text-secondary">{note}</p>
+        </div>
+      </div>
+      {position && (
+        <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-border-subtle pt-4">
+          <div>
+            <dt className="text-xs text-text-secondary">You paid</dt>
+            <dd className="mt-0.5 font-semibold">
+              <Amount minor={position.paid} currency={currency} />
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-text-secondary">Your share</dt>
+            <dd className="mt-0.5 font-semibold">
+              <Amount minor={position.share} currency={currency} />
+            </dd>
+          </div>
+        </dl>
+      )}
+    </section>
   );
 }
 
