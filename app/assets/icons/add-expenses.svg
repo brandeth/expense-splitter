@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="104" viewBox="0 0 128 104" fill="none" stroke="#352397" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Add expenses">
+  <title>Add expenses</title>
+  <path fill="#fff" d="M26 94V17a8 8 0 0 1 8-8h60a8 8 0 0 1 8 8v77l-9.5-9-9.5 9-9.5-9-9.5 9-9.5-9-9.5 9-9.5-9Z"/>
+  <g stroke-width="4">
+    <path d="M45 27h38M45 42h38"/>
+    <path transform="translate(63 65) scale(0.98)" stroke-width="3.3" d="M-5 12V-11H2a7.5 7.5 0 0 1 0 15H-5M-10-6h23M-10-1h23"/>
+  </g>
+</svg>

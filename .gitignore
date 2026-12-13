@@ -13,6 +13,9 @@
 # testing
 /coverage
 
+# demo recordings (raw takes and conversions)
+/demo/output/
+
 # next.js
 /.next/
 /out/

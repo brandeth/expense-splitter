@@ -131,3 +131,27 @@
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
+
+/*
+  Landing illustrations (components/landing/dinner-split.tsx and spot-art.tsx).
+  Every brand color is mixed from the theme tokens, so the drawings follow light
+  and dark; only skin, hair, clothes' whites and food keep fixed colors.
+*/
+.illustration {
+  --ill-ink: var(--color-text-primary);
+  --ill-line: var(--color-accent);
+  --ill-paper: var(--color-surface);
+  --ill-edge: var(--color-border);
+  --ill-mist: var(--color-accent-subtle);
+  --ill-tint-1: color-mix(in oklab, var(--color-accent) 10%, var(--color-surface));
+  --ill-tint-2: color-mix(in oklab, var(--color-accent) 28%, var(--color-surface));
+  --ill-tint-3: color-mix(in oklab, var(--color-accent) 55%, var(--color-surface));
+  /* The drawing's own dark (the hair's graphite), for clothes and their folds. */
+  --ill-graphite: #2a303c;
+  --ill-deep: color-mix(in oklab, var(--color-accent) 80%, var(--ill-graphite));
+  --ill-deeper: color-mix(in oklab, var(--color-accent) 50%, var(--ill-graphite));
+  --ill-shade: color-mix(in oklab, var(--color-accent) 25%, var(--ill-graphite));
+  --ill-success: var(--color-success);
+  --ill-success-bg: color-mix(in oklab, var(--color-success) 20%, var(--color-surface));
+  --ill-coin: color-mix(in oklab, var(--color-warning) 45%, var(--color-surface));
+}

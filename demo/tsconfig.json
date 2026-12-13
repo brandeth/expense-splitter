@@ -1,0 +1,19 @@
+{
+  // The demo recorder runs directly in Node 26 (type stripping), so imports
+  // carry their .ts extensions and only erasable TypeScript syntax is allowed.
+  // Kept apart from the app's tsconfig, which excludes this folder.
+  "compilerOptions": {
+    "target": "ES2024",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true
+  },
+  "include": ["**/*.ts"]
+}

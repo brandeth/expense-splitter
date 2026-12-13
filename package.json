@@ -13,6 +13,7 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
+    "demo:record": "node demo/record.ts",
     "db:types": "supabase gen types typescript --local --schema expense_splitter > lib/supabase/database.types.ts"
   },
   "dependencies": {
