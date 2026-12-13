@@ -155,3 +155,146 @@
   --ill-success-bg: color-mix(in oklab, var(--color-success) 20%, var(--color-surface));
   --ill-coin: color-mix(in oklab, var(--color-warning) 45%, var(--color-surface));
 }
+
+/*
+  The small spot drawings (spot-art.tsx) in the dark theme. Mixed toward the dark
+  surface, their fills came out muddy and darker than the tinted band behind them,
+  so in dark they glow instead: lighter blue fills, hair in the accent's hover tint,
+  a brighter tick and a gold coin. The wash (the fill of bodies and wallets) is
+  brightest at the top in both themes, so the light falls from above. Each value is
+  light-dark(light, dark), and the light half repeats the shared palette above; the
+  dinner scene keeps that palette.
+*/
+.spot-art {
+  --ill-wash-from: light-dark(
+    color-mix(in oklab, var(--color-accent) 10%, var(--color-surface)),
+    color-mix(in oklab, var(--color-accent) 44%, var(--color-surface))
+  );
+  --ill-wash-to: light-dark(
+    color-mix(in oklab, var(--color-accent) 55%, var(--color-surface)),
+    color-mix(in oklab, var(--color-accent) 18%, var(--color-surface))
+  );
+  --ill-paper: light-dark(
+    var(--color-surface),
+    color-mix(in oklab, var(--color-accent) 26%, var(--color-surface))
+  );
+  /* Strokes: the wallet strap, the receipt's lines and the step arrows. */
+  --ill-tint-3: light-dark(
+    color-mix(in oklab, var(--color-accent) 55%, var(--color-surface)),
+    color-mix(in oklab, var(--color-accent) 50%, var(--color-surface))
+  );
+  --ill-deep: light-dark(
+    color-mix(in oklab, var(--color-accent) 80%, var(--ill-graphite)),
+    var(--color-accent-hover)
+  );
+  --ill-success-bg: light-dark(
+    color-mix(in oklab, var(--color-success) 20%, var(--color-surface)),
+    color-mix(in oklab, var(--color-success) 30%, var(--color-surface))
+  );
+  --ill-coin: light-dark(
+    color-mix(in oklab, var(--color-warning) 45%, var(--color-surface)),
+    var(--color-warning)
+  );
+}
+
+/*
+  Landing illustration motion (components/landing/dinner-split.tsx).
+  Each part sways out and back around the drawn pose (0% and 100% are rest),
+  for an even number of half-swings that end within 5 seconds of load, so the
+  page has no auto-playing motion longer than WCAG 2.2.2 allows. HoverMotion
+  keeps the parts looping while hovered and replays the sparks. Pivots are in
+  the drawing's own coordinates (transform-box: view-box).
+*/
+@media (prefers-reduced-motion: no-preference) {
+  .dinner-split .ds-move,
+  .dinner-split .ds-spark {
+    transform-box: view-box;
+  }
+
+  .dinner-split .ds-bubble {
+    animation: ds-float 2.4s ease-in-out 2 both;
+  }
+  /* Each friend leans (ds-body-*) and the head follows 0.1s later. A body pivots at the
+     bottom corner it leans away from, so its lower edge only dips behind the table and
+     never lifts off it. Heads pivot at the base of the neck and carry it with them, so
+     they never slide off. */
+  .dinner-split .ds-body-cap {
+    transform-origin: 40px 426px;
+    animation: ds-lean-in 2.4s ease-in-out 2 both;
+  }
+  .dinner-split .ds-head-cap {
+    transform-origin: 160px 322px;
+    animation: ds-nod 2.4s ease-in-out 0.1s 2 both;
+  }
+  .dinner-split .ds-body-glasses {
+    transform-origin: 612px 426px;
+    animation: ds-lean 2.2s ease-in-out 0.3s 2 both;
+  }
+  /* Her head carries the hand under her cheek. */
+  .dinner-split .ds-body-bun {
+    transform-origin: 418px 416px;
+    animation: ds-lean 1.6s ease-in-out 3 both;
+  }
+  .dinner-split .ds-head-bun {
+    transform-origin: 346px 350px;
+    animation: ds-laugh 1.6s ease-in-out 0.1s 3 both;
+  }
+  .dinner-split .ds-head-glasses {
+    transform-origin: 510px 312px;
+    animation: ds-tilt 2.2s ease-in-out 0.4s 2 both;
+  }
+  .dinner-split .ds-hand-cap {
+    transform-origin: 185px 380px;
+    animation: ds-scroll-left 1.2s ease-in-out 4 both;
+  }
+  .dinner-split .ds-hand-glasses {
+    transform-origin: 595px 400px;
+    animation: ds-scroll-right 1.5s ease-in-out 0.3s 3 both;
+  }
+
+  /* One pop at the end of the idle motion (for touch screens), finishing before the
+     5-second mark like everything else; again on every hover. */
+  .dinner-split .ds-spark {
+    animation: ds-spark 650ms ease-out 4.1s 1 both;
+  }
+  .dinner-split .ds-spark:nth-child(1) {
+    transform-origin: 445px 52px;
+  }
+  .dinner-split .ds-spark:nth-child(2) {
+    transform-origin: 457.5px 60px;
+    animation-delay: 4.19s;
+  }
+  .dinner-split .ds-spark:nth-child(3) {
+    transform-origin: 463.7px 72.5px;
+    animation-delay: 4.28s;
+  }
+}
+
+@keyframes ds-float {
+  50% { transform: translateY(-4px); }
+}
+@keyframes ds-nod {
+  50% { transform: rotate(2.5deg); }
+}
+@keyframes ds-lean {
+  50% { transform: rotate(-1deg); }
+}
+@keyframes ds-lean-in {
+  50% { transform: rotate(1deg); }
+}
+@keyframes ds-laugh {
+  50% { transform: rotate(-1.4deg); }
+}
+@keyframes ds-tilt {
+  50% { transform: rotate(-2deg); }
+}
+@keyframes ds-scroll-left {
+  50% { transform: rotate(-2deg) translateY(-1px); }
+}
+@keyframes ds-scroll-right {
+  50% { transform: rotate(1.5deg); }
+}
+@keyframes ds-spark {
+  35% { transform: scale(1.45); }
+  65% { transform: scale(0.85); }
+}

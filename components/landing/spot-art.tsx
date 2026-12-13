@@ -20,19 +20,19 @@ function Art({ viewBox, className, children }: { viewBox: string; className?: st
       strokeWidth="3.6"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={cn("illustration", className)}
+      className={cn("illustration spot-art", className)}
     >
       {children}
     </svg>
   );
 }
 
-/** A light-to-tinted wash, the fill of the drawings' larger shapes. */
-function Wash({ id, to = "var(--ill-tint-2)" }: { id: string; to?: string }) {
+/** The fill of the drawings' larger shapes: lit from the top-left in both themes. */
+function Wash({ id }: { id: string }) {
   return (
     <linearGradient id={id} x1="0" y1="0" x2="0.8" y2="1">
-      <stop stopColor="var(--ill-tint-1)" />
-      <stop offset="1" stopColor={to} />
+      <stop stopColor="var(--ill-wash-from)" />
+      <stop offset="1" stopColor="var(--ill-wash-to)" />
     </linearGradient>
   );
 }
@@ -71,7 +71,7 @@ export function CreateGroupArt({ className }: ArtProps) {
   return (
     <Art viewBox="0 0 128 104" className={className}>
       <defs>
-        <Wash id="art-group" to="var(--ill-tint-3)" />
+        <Wash id="art-group" />
       </defs>
       <Person transform="translate(30 42) scale(0.8)" hair={HAIR[0]} />
       <Person transform="translate(98 42) scale(0.8)" hair={HAIR[1]} />
@@ -100,7 +100,7 @@ export function SettleUpArt({ className }: ArtProps) {
   return (
     <Art viewBox="0 0 128 104" className={className}>
       <defs>
-        <Wash id="art-wallet" to="var(--ill-tint-3)" />
+        <Wash id="art-wallet" />
       </defs>
       <path d="M10 35Q10 23 22 20L78 7Q88 5 91 15L96 34Z" fill="url(#art-wallet)" />
       <path d="M25 27 79 14" stroke="var(--ill-tint-3)" strokeWidth="4.5" />
@@ -143,7 +143,7 @@ export function WalletArt({ className }: ArtProps) {
   return (
     <Art viewBox="0 0 152 128" className={className}>
       <defs>
-        <Wash id="art-cta-wallet" to="var(--ill-tint-3)" />
+        <Wash id="art-cta-wallet" />
       </defs>
       <g strokeWidth="3.5">
         <path d="M14 58V49q0-9 10-11l74-13q9-2 9 9v19Z" fill="var(--ill-paper)" />

@@ -14,7 +14,7 @@ export function DinnerSplit({ className }: { className?: string }) {
       aria-label="Three friends splitting a ₱2,400.00 dinner: ₱800.00 each for You, Mia and Kean."
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={cn("illustration", className)}
+      className={cn("illustration dinner-split", className)}
     >
       <defs>
         <linearGradient id="ds-mist" x2=".8" y2="1"><stop offset="0%" stopColor="var(--ill-mist)"/><stop offset="50%" stopColor="color-mix(in oklab, var(--ill-mist) 55%, var(--ill-paper))"/><stop offset="100%" stopColor="var(--ill-mist)"/></linearGradient>
@@ -57,7 +57,12 @@ export function DinnerSplit({ className }: { className?: string }) {
         <path fill="url(#ds-seat)" d="M23 425C21 398 26 392 48 395L54 425Z"/>
         </g>
         <g>
-        <path fill="none" stroke="var(--ill-line)" strokeWidth="4.6" d="m445 52 4.1-13.8M457.5 60l12.5-11.6M463.7 72.5l13-1.5"/>
+        <g fill="none" stroke="var(--ill-line)" strokeWidth="4.6">
+        <path className="ds-spark" data-stagger="0" d="m445 52 4.1-13.8"/>
+        <path className="ds-spark" data-stagger="90" d="M457.5 60l12.5-11.6"/>
+        <path className="ds-spark" data-stagger="180" d="M463.7 72.5l13-1.5"/>
+        </g>
+        <g className="ds-move ds-bubble">
         <g transform="matrix(1 -.098 .14 1 205 38)">
         <path fill="url(#ds-paper)" stroke="var(--ill-edge)" strokeWidth="2.1" d="M19 0H190Q208 0 208 19V158Q208 177 189 177H147Q133 194 127 198Q123 201 122 195L120 177H19Q0 177 0 158V19Q0 0 19 0Z"/>
         <path fill="var(--ill-mist)" opacity=".6" d="M1.5 74V19Q1.5 1.5 19 1.5H190Q206.5 1.5 206.5 19V74Z"/>
@@ -94,12 +99,14 @@ export function DinnerSplit({ className }: { className?: string }) {
         </g>
         </g>
         </g>
-        <g>
+        </g>
+        <g className="ds-move ds-body-cap">
         <path fill="url(#ds-hood)" d="M36 426Q45 375 69 328C59 313 81 276 112 290L135 298 170 310Q179 317 177 325C202 337 214 380 225 420Z"/>
         <path fill="var(--ill-shade)" opacity=".5" d="M74 422Q70 410 67 370L81 422ZM154 333Q162 331 173 318L163 333 155 337ZM190 373Q198 408 165 420L153 420Z"/>
         <path fill="url(#ds-sleeve)" d="M69 329C72 315 87 305 103 309Q124 313 144 331L137 396 79 419Z"/>
         <path fill="none" stroke="var(--ill-shade)" strokeWidth="1.35" d="M69 329Q74 313 94 309C116 306 128 324 147 333M81 322Q90 317 100 322M106 328C121 338 119 377 127 389M146 332l-1 42M163 334l-.5 28M157 338Q171 334 176 324M67 375Q74 402 75 421M190 413Q200 405 208 404M112 291l8 3M98 294q17 1 29 10"/>
         <path fill="var(--ill-shade)" d="M101 400Q107 389 124 389L149 372 183 358Q176 382 139 388L110 407Q112 399 121 392Q111 392 101 400"/>
+        <g className="ds-move ds-head-cap">
         <path fill="url(#ds-hand)" d="M122 298C131 295 138 278 142 260L175 300Q161 316 157 326H152Q139 308 122 298Z"/>
         <path fill="url(#ds-neck)" d="M156 292L174 306 164 314Q158 306 156 292"/>
         <path fill="url(#ds-bill)" d="M146 241Q185 217 224 222C245 224 232 246 203 245Z"/>
@@ -121,16 +128,19 @@ export function DinnerSplit({ className }: { className?: string }) {
         <path fill="var(--ill-deep)" d="M125 257Q169 234 201 224L182 234Q174 240 157 245Z" opacity=".52"/>
         <path fill="url(#ds-bill)" d="M156 245Q196 218 226 222Q234 223 234 229Q223 232 210 235L178 238Z"/>
         <path fill="none" stroke="var(--ill-tint-3)" opacity=".44" d="M138 250Q133 224 150 213M168 235Q170 216 186 212M187 230Q213 221 229 225"/>
+        </g>
+        <g className="ds-move ds-hand-cap">
         <path fill="#ecac85" d="M185 352C191 338 198 335 205 332S212 324 216 328L213 340Z"/>
         <path fill="url(#ds-phone)" d="M204 345 226 308Q228 304 232 305L251 309Q257 310 254 316L237 351Z"/>
         <path fill="#5a6070" opacity=".34" d="M211 337 229 308Q230 307 233 307L252 311Q255 312 253 316L243 336Z"/>
         <ellipse cx="235" cy="312" rx="3.5" ry="2.5" fill="#23262f" transform="rotate(-25 235 312)"/>
         <path fill="url(#ds-hand)" d="M170 367Q181 362 186 348Q193 337 208 335L217 334 215 339C223 335 230 333 237 334 243 334 245 341 239 342L218 347Q232 344 239 343C246 343 246 350 238 352Q241 357 233 361C234 365 229 369 222 372L205 378 195 380 183 390Z"/>
         <path fill="none" stroke="#ef9268" strokeWidth="1.45" d="M218 347Q227 345 237 342M220 356 237 352M219 366Q228 364 233 361"/>
+        </g>
         <path fill="url(#ds-sleeve)" d="M99 421C104 401 121 389 142 377L173 364Q180 380 193 389L158 419Z"/>
         <path fill="none" stroke="var(--ill-shade)" strokeWidth="1.35" d="M108 406Q116 393 145 376L171 365M155 374Q159 391 174 402M172 364Q177 379 191 389L174 403Q172 412 162 419M191 390Q194 395 191 401"/>
         </g>
-        <g>
+        <g className="ds-move ds-body-bun">
         <path fill="url(#ds-hand)" d="M390 373 415 379Q420 393 419 413L384 405Z"/>
         <path fill="#ea9670" d="M393 374 415 379 404 384 419 410Z"/>
         <path fill="url(#ds-shirt)" d="M263 377C270 364 275 336 293 327Q302 322 317 324L338 316 378 328Q396 332 401 343L417 379 398 382 390 417 282 422 285 384Z"/>
@@ -139,6 +149,7 @@ export function DinnerSplit({ className }: { className?: string }) {
         <path fill="#ba6749" opacity=".58" d="M263 377Q269 377 276 380L264 382Z"/>
         <path fill="url(#ds-hand)" d="M269 379Q287 380 301 390L290 418 250 421Z"/>
         <path fill="none" stroke="#dbab98" opacity=".5" d="M263 377Q286 378 302 391L310 365M306 371Q313 352 300 338M324 346C331 361 354 365 365 352M386 340Q389 353 394 357"/>
+        <g className="ds-move ds-head-bun">
         <path fill="url(#ds-hand)" d="M318 317Q326 351 348 354Q365 354 374 320L335 293Z"/>
         <path fill="url(#ds-neck)" d="M340 315Q354 346 365 335L371 323Z"/>
         <path fill="url(#ds-dark)" d="M317 293C308 286 286 289 288 276 275 273 281 253 292 252 288 240 306 230 316 238 321 234 326 239 327 247L336 269Z"/>
@@ -165,7 +176,8 @@ export function DinnerSplit({ className }: { className?: string }) {
         <path fill="#e7855b" d="M384 337Q385 346 390 354L385 342Z"/>
         </g>
         </g>
-        <g>
+        </g>
+        <g className="ds-move ds-body-glasses">
         <path fill="url(#ds-hand)" d="M448 390Q444 401 440 421L476 421 467 390Z"/>
         <path fill="#de815d" d="M442 399Q457 400 470 407L467 395Z"/>
         <path fill="url(#ds-tee)" d="M490 297 539 282 572 425 489 422Z"/>
@@ -178,6 +190,7 @@ export function DinnerSplit({ className }: { className?: string }) {
         <path fill="url(#ds-cuff)" d="M514 300 536 273Q547 273 551 281L553 319 536 311 524 326Z"/>
         <path fill="url(#ds-cuff)" d="M484 330Q490 300 501 293L505 339 494 322Z"/>
         <path fill="none" stroke="var(--ill-shade)" strokeWidth="1.65" d="M497 299Q489 308 485 329L494 322 501 331M551 281Q554 301 553 319L536 312Q528 317 524 326"/>
+        <g className="ds-move ds-head-glasses">
         <path fill="url(#ds-warm)" d="M488 281 501 298Q505 317 514 316 528 314 530 305L540 279 523 241Z"/>
         <path fill="url(#ds-neck)" d="M488 282 501 299 507 310 507 302Q517 297 521 273Z"/>
         <path fill="url(#ds-dark)" d="M463 260Q454 257 453 248 444 253 441 244 438 238 444 230 437 212 457 205 461 189 485 194 505 182 518 199 538 195 539 216 552 221 546 236L544 234Q547 246 539 251 541 263 533 267L523 248 487 248Z"/>
@@ -200,12 +213,15 @@ export function DinnerSplit({ className }: { className?: string }) {
         <path fill="#873f3e" d="M476 274Q487 273 497 264C498 276 485 287 476 274"/>
         <path fill="#fff" d="M478 274Q489 271 495 265L494 269Q489 274 481 276Z"/>
         <path fill="#f78766" d="M483 280Q485 275 493 275Q488 282 483 280Z"/>
+        </g>
+        <g className="ds-move ds-hand-glasses">
         <path fill="url(#ds-phone)" d="M455 361 439 329Q437 325 442 324L462 321Q468 320 470 325L489 361Z"/>
         <path fill="#5a6070" d="M445 326 463 323Q467 323 469 327L482 353 455 351 441 329Q440 327 445 326" opacity=".36"/>
         <ellipse cx="447" cy="330" rx="3.5" ry="2.45" fill="#23262f" transform="rotate(31 447 330)"/>
         <path fill="url(#ds-hand)" d="M568 391Q569 379 575 377C591 376 609 385 613 394L607 420Q606 427 597 426L543 422Q521 415 501 396L481 389Q471 390 457 382 449 379 451 373 447 370 449 364 443 356 450 354 447 347 454 347Q461 346 475 351L484 352Q480 346 484 346 494 347 499 354L508 370Q534 383 568 391Z"/>
         <path fill="none" stroke="#e78b61" strokeWidth="1.5" d="M568 391Q579 394 584 399M451 354Q463 359 473 361M449 364Q455 369 469 371M451 373Q454 378 465 381M482 352Q476 351 472 350"/>
         <path fill="#ffdbaf" opacity=".5" d="M450 350Q452 345 465 349L462 352Z"/>
+        </g>
         </g>
         <g>
         <path fill="url(#ds-table)" d="M23 425Q105 420 278 416C351 414 364 404 419 413L606 427Q578 431 464 432C358 434 296 447 180 446Q63 445 29 434Q22 432 23 425"/>
