@@ -8,9 +8,9 @@ const base =
   "disabled:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0";
 
 const variants: Record<ButtonVariant, string> = {
-  // Text on the accent uses the page background: it passes AA in both themes,
-  // where white on the dark-theme accent does not.
-  primary: "bg-accent text-bg-primary hover:bg-accent-hover disabled:opacity-50",
+  // White on the solid accent, which is deeper than the accent in dark mode so the
+  // text passes AA (white on the dark-theme accent itself is only 3.2:1).
+  primary: "bg-accent-solid text-on-accent hover:bg-accent-solid-hover disabled:opacity-50",
   secondary: "border border-border bg-surface text-text-primary hover:bg-bg-tertiary disabled:opacity-50",
   ghost: "text-text-secondary hover:bg-bg-tertiary hover:text-text-primary disabled:opacity-50",
   // For the final confirmation of a destructive action, e.g. inside a dialog.
@@ -45,15 +45,31 @@ export function Button({ variant, size, className, type = "button", ...props }: 
   return <button type={type} className={buttonStyles({ variant, size, className })} {...props} />;
 }
 
+type IconButtonVariant = Exclude<ButtonVariant, "danger" | "danger-outline">;
+
+/**
+ * Icon-only button classes, for links that show just an icon. Give the link an
+ * `aria-label` and `title`, as IconButton does. "md" matches a default button's height.
+ */
+export function iconButtonStyles({
+  variant = "ghost",
+  size = "sm",
+  className,
+}: { variant?: IconButtonVariant; size?: "sm" | "md"; className?: string } = {}) {
+  return cn(base, variants[variant], size === "md" ? "size-10" : "size-9", "pointer-coarse:size-11", className);
+}
+
 export type IconButtonProps = Omit<React.ComponentProps<"button">, "aria-label"> & {
   /** Accessible name. Required because the button shows only an icon. */
   label: string;
-  variant?: Exclude<ButtonVariant, "danger" | "danger-outline">;
+  variant?: IconButtonVariant;
+  size?: "sm" | "md";
 };
 
 export function IconButton({
   label,
   variant = "ghost",
+  size = "sm",
   className,
   type = "button",
   children,
@@ -64,7 +80,7 @@ export function IconButton({
       type={type}
       aria-label={label}
       title={label}
-      className={cn(base, variants[variant], "size-9 pointer-coarse:size-11", className)}
+      className={iconButtonStyles({ variant, size, className })}
       {...props}
     >
       {children}

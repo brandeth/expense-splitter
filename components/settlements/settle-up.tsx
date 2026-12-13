@@ -16,7 +16,7 @@ import { RecordPaymentForm, type PaymentStart } from "./record-payment-form";
 
 /**
  * The group page's Settle up card body: the suggested payments, each with
- * "Record payment", a way to record any other payment, and the "All settled
+ * "Record" (its accessible name says the payment in full), a way to record any other payment, and the "All settled
  * up!" state, which draws itself in when a payment gets the group there.
  */
 export function SettleUp({
@@ -88,7 +88,7 @@ export function SettleUp({
                   open({ from: suggestion.from, to: suggestion.to, debt: suggestion.amount }, event.currentTarget)
                 }
               >
-                Record payment
+                Record
               </Button>
             )}
           />

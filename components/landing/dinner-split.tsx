@@ -50,18 +50,19 @@ export function DinnerSplit({ className }: { className?: string }) {
         <use href="#ds-peso"/><path d="M16.8-5.5c-4.3 0-4.3-5 0-5s4.3 5 0 5c-5 0-5 5.65 0 5.65s5-5.65 0-5.65Z"/>
         <use href="#ds-zero" x="22.2"/><use href="#ds-zero" x="32.7"/><use href="#ds-cents" x="43.4"/>
         </g>
+        <clipPath id="ds-seated"><path d="M0 0H634V427H606Q578 431 464 432C358 434 296 447 180 446Q63 445 29 434Q22 432 23 425H0Z"/></clipPath>
         </defs>
-        <g>
+        <g className="ds-enter ds-enter-stage">
         <path fill="url(#ds-mist)" d="M86 413C70 370 119 292 101 250 78 185 123 116 203 98 281 80 321 97 380 108S430 120 460 112C536 96 594 158 571 225 559 260 580 276 595 305L565 420Z"/>
         <ellipse cx="217" cy="251" rx="146" ry="151" fill="url(#ds-glow)"/><ellipse cx="517" cy="292" rx="115" ry="149" fill="url(#ds-glow)"/>
-        <path fill="url(#ds-seat)" d="M23 425C21 398 26 392 48 395L54 425Z"/>
         </g>
         <g>
-        <g fill="none" stroke="var(--ill-line)" strokeWidth="4.6">
+        <g className="ds-enter ds-enter-sparks" fill="none" stroke="var(--ill-line)" strokeWidth="4.6">
         <path className="ds-spark" data-stagger="0" d="m445 52 4.1-13.8"/>
         <path className="ds-spark" data-stagger="90" d="M457.5 60l12.5-11.6"/>
         <path className="ds-spark" data-stagger="180" d="M463.7 72.5l13-1.5"/>
         </g>
+        <g className="ds-enter ds-enter-bubble">
         <g className="ds-move ds-bubble">
         <g transform="matrix(1 -.098 .14 1 205 38)">
         <path fill="url(#ds-paper)" stroke="var(--ill-edge)" strokeWidth="2.1" d="M19 0H190Q208 0 208 19V158Q208 177 189 177H147Q133 194 127 198Q123 201 122 195L120 177H19Q0 177 0 158V19Q0 0 19 0Z"/>
@@ -100,6 +101,12 @@ export function DinnerSplit({ className }: { className?: string }) {
         </g>
         </g>
         </g>
+        </g>
+        {/* Clipped to above the table's lower edge, so a friend rising from behind it never shows below it. */}
+        <g clipPath="url(#ds-seated)">
+        <g className="ds-enter ds-enter-cap">
+        {/* His seat: it arrives with him, but stays put when he leans. */}
+        <path fill="url(#ds-seat)" d="M23 425C21 398 26 392 48 395L54 425Z"/>
         <g className="ds-move ds-body-cap">
         <path fill="url(#ds-hood)" d="M36 426Q45 375 69 328C59 313 81 276 112 290L135 298 170 310Q179 317 177 325C202 337 214 380 225 420Z"/>
         <path fill="var(--ill-shade)" opacity=".5" d="M74 422Q70 410 67 370L81 422ZM154 333Q162 331 173 318L163 333 155 337ZM190 373Q198 408 165 420L153 420Z"/>
@@ -140,6 +147,10 @@ export function DinnerSplit({ className }: { className?: string }) {
         <path fill="url(#ds-sleeve)" d="M99 421C104 401 121 389 142 377L173 364Q180 380 193 389L158 419Z"/>
         <path fill="none" stroke="var(--ill-shade)" strokeWidth="1.35" d="M108 406Q116 393 145 376L171 365M155 374Q159 391 174 402M172 364Q177 379 191 389L174 403Q172 412 162 419M191 390Q194 395 191 401"/>
         </g>
+        </g>
+        <g className="ds-enter ds-enter-bun">
+        {/* Her seat: its backrest shows either side of her. */}
+        <rect x="248" y="348" width="168" height="80" rx="14" fill="url(#ds-seat)"/>
         <g className="ds-move ds-body-bun">
         <path fill="url(#ds-hand)" d="M390 373 415 379Q420 393 419 413L384 405Z"/>
         <path fill="#ea9670" d="M393 374 415 379 404 384 419 410Z"/>
@@ -177,6 +188,10 @@ export function DinnerSplit({ className }: { className?: string }) {
         </g>
         </g>
         </g>
+        </g>
+        <g className="ds-enter ds-enter-glasses">
+        {/* His seat, mirroring the cap friend's: it peeks out past his back. */}
+        <path fill="url(#ds-seat)" d="M628 427C630 398 625 392 603 395L597 427Z"/>
         <g className="ds-move ds-body-glasses">
         <path fill="url(#ds-hand)" d="M448 390Q444 401 440 421L476 421 467 390Z"/>
         <path fill="#de815d" d="M442 399Q457 400 470 407L467 395Z"/>
@@ -223,9 +238,14 @@ export function DinnerSplit({ className }: { className?: string }) {
         <path fill="#ffdbaf" opacity=".5" d="M450 350Q452 345 465 349L462 352Z"/>
         </g>
         </g>
+        </g>
+        </g>
         <g>
+        <g className="ds-enter ds-enter-table">
         <path fill="url(#ds-table)" d="M23 425Q105 420 278 416C351 414 364 404 419 413L606 427Q578 431 464 432C358 434 296 447 180 446Q63 445 29 434Q22 432 23 425"/>
         <path fill="var(--ill-deep)" opacity=".12" d="M305 415Q354 412 379 410L359 427Q330 433 305 415"/>
+        </g>
+        <g className="ds-enter ds-enter-props">
         <g id="ds-coffee-to-go">
         <path fill="url(#ds-cup)" d="M230 392H266L261 430Q247 433 234 430Z"/>
         <path fill="var(--ill-deeper)" d="M231 393Q248 395 265 393L265 397Q244 399 231 395Z" opacity=".48"/>
@@ -250,6 +270,7 @@ export function DinnerSplit({ className }: { className?: string }) {
         <path fill="#ffce85" d="M351 435 377 421Q402 419 419 434Q372 438 351 435"/>
         <path fill="#ed8552" d="M379 427Q372 425 380 423Q392 421 394 425Q392 428 379 427M369 429Q375 429 379 432Q373 434 365 431ZM396 430Q409 426 411 430Q413 433 396 433Q389 433 396 430"/>
         <path fill="#f5a568" d="m380 432 8-3 4 2-9 2ZM385 418q14 0 29 7L394 420Z"/>
+        </g>
         </g>
         </g>
     </svg>

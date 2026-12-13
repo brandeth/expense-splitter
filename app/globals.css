@@ -24,6 +24,9 @@
   --color-accent: var(--color-accent);
   --color-accent-hover: var(--color-accent-hover);
   --color-accent-subtle: var(--color-accent-subtle);
+  --color-accent-solid: var(--color-accent-solid);
+  --color-accent-solid-hover: var(--color-accent-solid-hover);
+  --color-on-accent: var(--color-on-accent);
   --color-success: var(--color-success);
   --color-warning: var(--color-warning);
   --color-error: var(--color-error);
@@ -199,20 +202,58 @@
 
 /*
   Landing illustration motion (components/landing/dinner-split.tsx).
-  Each part sways out and back around the drawn pose (0% and 100% are rest),
-  for an even number of half-swings that end within 5 seconds of load, so the
-  page has no auto-playing motion longer than WCAG 2.2.2 allows. HoverMotion
-  keeps the parts looping while hovered and replays the sparks. Pivots are in
+  First the entrance (`ds-enter-*` groups, which wrap the moving parts so the
+  two never fight over a transform): the backdrop and table appear, the friends
+  sit down left to right, rising from behind the table, the cups and pizza
+  settle, and the receipt pops out from its tail. Then each part sways out and
+  back around the drawn pose (0% and 100% are rest), starting as its friend
+  lands, and everything ends within 5 seconds of load, so the page has no
+  auto-playing motion longer than WCAG 2.2.2 allows: count delay + duration x
+  iterations for any change. HoverMotion keeps the swaying parts looping while
+  hovered and replays the sparks; it leaves the entrance alone. Pivots are in
   the drawing's own coordinates (transform-box: view-box).
 */
 @media (prefers-reduced-motion: no-preference) {
+  .dinner-split .ds-enter,
   .dinner-split .ds-move,
   .dinner-split .ds-spark {
     transform-box: view-box;
   }
 
+  /* Entrance, about 1.35s. */
+  .dinner-split .ds-enter-stage {
+    transform-origin: 317px 430px;
+    animation: ds-enter-stage 500ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .dinner-split .ds-enter-table {
+    animation: ds-enter-fade 250ms ease-out both;
+  }
+  .dinner-split .ds-enter-cap {
+    animation: ds-enter-sit 550ms cubic-bezier(0.2, 0.7, 0.2, 1) 150ms both;
+  }
+  .dinner-split .ds-enter-bun {
+    animation: ds-enter-sit 550ms cubic-bezier(0.2, 0.7, 0.2, 1) 300ms both;
+  }
+  .dinner-split .ds-enter-glasses {
+    animation: ds-enter-sit 550ms cubic-bezier(0.2, 0.7, 0.2, 1) 450ms both;
+  }
+  .dinner-split .ds-enter-props {
+    animation: ds-enter-settle 400ms cubic-bezier(0.2, 0.7, 0.2, 1) 600ms both;
+  }
+  /* The bill arrives once everyone is seated, growing from the bubble's tail. */
+  .dinner-split .ds-enter-bubble {
+    transform-origin: 357px 225px;
+    animation: ds-enter-pop 450ms cubic-bezier(0.34, 1.3, 0.64, 1) 900ms both;
+  }
+
+  /* The sparks belong to the bill, so they appear with it (and pop at the end). */
+  .dinner-split .ds-enter-sparks {
+    animation: ds-enter-fade 300ms ease-out 1.1s both;
+  }
+
+  /* Idle sway: a friend's parts start as that friend lands (0.7s, 0.85s, 1s). */
   .dinner-split .ds-bubble {
-    animation: ds-float 2.4s ease-in-out 2 both;
+    animation: ds-float 2.4s ease-in-out 1.35s 1 both;
   }
   /* Each friend leans (ds-body-*) and the head follows 0.1s later. A body pivots at the
      bottom corner it leans away from, so its lower edge only dips behind the table and
@@ -220,36 +261,36 @@
      they never slide off. */
   .dinner-split .ds-body-cap {
     transform-origin: 40px 426px;
-    animation: ds-lean-in 2.4s ease-in-out 2 both;
+    animation: ds-lean-in 2.4s ease-in-out 0.7s 1 both;
   }
   .dinner-split .ds-head-cap {
     transform-origin: 160px 322px;
-    animation: ds-nod 2.4s ease-in-out 0.1s 2 both;
+    animation: ds-nod 2.4s ease-in-out 0.8s 1 both;
   }
   .dinner-split .ds-body-glasses {
     transform-origin: 612px 426px;
-    animation: ds-lean 2.2s ease-in-out 0.3s 2 both;
+    animation: ds-lean 2.2s ease-in-out 1s 1 both;
   }
   /* Her head carries the hand under her cheek. */
   .dinner-split .ds-body-bun {
     transform-origin: 418px 416px;
-    animation: ds-lean 1.6s ease-in-out 3 both;
+    animation: ds-lean 1.6s ease-in-out 0.85s 2 both;
   }
   .dinner-split .ds-head-bun {
     transform-origin: 346px 350px;
-    animation: ds-laugh 1.6s ease-in-out 0.1s 3 both;
+    animation: ds-laugh 1.6s ease-in-out 0.95s 2 both;
   }
   .dinner-split .ds-head-glasses {
     transform-origin: 510px 312px;
-    animation: ds-tilt 2.2s ease-in-out 0.4s 2 both;
+    animation: ds-tilt 2.2s ease-in-out 1.1s 1 both;
   }
   .dinner-split .ds-hand-cap {
     transform-origin: 185px 380px;
-    animation: ds-scroll-left 1.2s ease-in-out 4 both;
+    animation: ds-scroll-left 1.2s ease-in-out 0.7s 3 both;
   }
   .dinner-split .ds-hand-glasses {
     transform-origin: 595px 400px;
-    animation: ds-scroll-right 1.5s ease-in-out 0.3s 3 both;
+    animation: ds-scroll-right 1.5s ease-in-out 1s 2 both;
   }
 
   /* One pop at the end of the idle motion (for touch screens), finishing before the
@@ -270,6 +311,22 @@
   }
 }
 
+@keyframes ds-enter-stage {
+  from { opacity: 0; scale: 0.96; }
+}
+@keyframes ds-enter-fade {
+  from { opacity: 0; }
+}
+@keyframes ds-enter-sit {
+  from { opacity: 0; translate: 0 24px; }
+  60% { opacity: 1; }
+}
+@keyframes ds-enter-settle {
+  from { opacity: 0; translate: 0 -6px; }
+}
+@keyframes ds-enter-pop {
+  from { opacity: 0; scale: 0.6; }
+}
 @keyframes ds-float {
   50% { transform: translateY(-4px); }
 }
@@ -297,4 +354,162 @@
 @keyframes ds-spark {
   35% { transform: scale(1.45); }
   65% { transform: scale(0.85); }
+}
+
+/*
+  Hero entrance (app/page.tsx), CSS only, on load. The headline slides up
+  without fading: it's the page's largest text, and a transparent start would
+  hold back its first paint (LCP). The rest fades up after it, `--hero-delay`
+  apart, and the drawing runs its own entrance (see "Landing illustration motion").
+*/
+@media (prefers-reduced-motion: no-preference) {
+  .hero-slide {
+    animation: hero-slide 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .hero-fade {
+    animation: reveal-rise 500ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--hero-delay, 0ms) both;
+  }
+}
+@keyframes hero-slide {
+  from { translate: 0 12px; }
+}
+
+/*
+  Scroll reveal (components/landing/reveal.tsx), played once. Inside a
+  `data-reveal` wrapper: `reveal-rise` fades up, `reveal-draw` draws a stroke in
+  (give the path pathLength={1}), and `reveal-pop` pops in. Each starts at
+  `--reveal-delay` (set on a group, such as a step) plus `--reveal-after` (set on
+  the part). The hidden states apply only with motion allowed and scripting on,
+  so with reduced motion or no JavaScript everything is simply there; and the
+  server-rendered `pending` state plays by itself after 2.5s (keep in step with
+  BACKSTOP_MS), in case the script never runs.
+*/
+.reveal-draw {
+  stroke-dasharray: 1;
+}
+/* `reveal-grow` widens a bar from its start, like a meter filling. */
+.reveal-grow {
+  transform-origin: left;
+}
+.art-trail {
+  --reveal-after: 250ms;
+}
+.art-arrowhead {
+  --reveal-after: 600ms;
+  transform-box: view-box;
+  transform-origin: 122px 26px;
+}
+.art-tick {
+  --reveal-after: 450ms;
+}
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  /* Inside a Reveal, or on the Reveal itself (a card that reveals on its own). */
+  :is([data-reveal], [data-reveal] *):is(.reveal-rise, .reveal-draw, .reveal-pop, .reveal-grow) {
+    --reveal-start: calc(var(--reveal-delay, 0ms) + var(--reveal-after, 0ms));
+  }
+  :is([data-reveal], [data-reveal] *).reveal-rise {
+    animation: reveal-rise 500ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--reveal-start) both;
+  }
+  :is([data-reveal], [data-reveal] *).reveal-draw {
+    animation: reveal-draw 400ms ease-in-out var(--reveal-start) both;
+  }
+  :is([data-reveal], [data-reveal] *).reveal-pop {
+    animation: reveal-pop 300ms ease-out var(--reveal-start) both;
+  }
+  :is([data-reveal], [data-reveal] *).reveal-grow {
+    animation: reveal-grow 700ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--reveal-start) both;
+  }
+  :is([data-reveal="pending"], [data-reveal="pending"] *):is(.reveal-rise, .reveal-draw, .reveal-pop, .reveal-grow) {
+    animation-delay: calc(2.5s + var(--reveal-start));
+  }
+  /* Hydrated and waiting to scroll into view. */
+  :is([data-reveal="armed"], [data-reveal="armed"] *):is(.reveal-rise, .reveal-draw, .reveal-pop, .reveal-grow) {
+    animation: none;
+  }
+  :is([data-reveal="armed"], [data-reveal="armed"] *).reveal-grow {
+    scale: 0 1;
+  }
+  :is([data-reveal="armed"], [data-reveal="armed"] *):is(.reveal-rise, .reveal-pop) {
+    opacity: 0;
+  }
+  :is([data-reveal="armed"], [data-reveal="armed"] *).reveal-draw {
+    stroke-dashoffset: 1;
+  }
+}
+/*
+  FAQ (app/page.tsx): answers slide open and shut, and the plus's upright bar
+  turns flat, leaving a minus. The answer stays a native <details>, so keyboard,
+  screen readers and find-in-page work as before. Sliding to the answer's own
+  height needs interpolate-size; browsers without it fade the answer in and snap
+  to its height. With reduced motion it all opens at once.
+*/
+.faq-bar {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.faq-item[open] .faq-bar {
+  rotate: 90deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .faq-bar {
+    transition: rotate 250ms ease;
+  }
+  .faq-item::details-content {
+    opacity: 0;
+    transition:
+      opacity 250ms ease,
+      block-size 300ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      content-visibility 300ms allow-discrete;
+  }
+  .faq-item[open]::details-content {
+    opacity: 1;
+  }
+  @supports (interpolate-size: allow-keywords) {
+    .faq-item {
+      interpolate-size: allow-keywords;
+    }
+    .faq-item::details-content {
+      block-size: 0;
+      overflow: clip;
+    }
+    .faq-item[open]::details-content {
+      block-size: auto;
+    }
+  }
+}
+/*
+  Theme-dependent content (ThemeSwitch): CSS picks it, so the right one shows on
+  first paint, before any script runs. Mirrors the dark rules in tokens.css.
+*/
+.theme-show-dark {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme-show-dark {
+    display: block;
+  }
+  :root:not([data-theme="light"]) .theme-show-light {
+    display: none;
+  }
+}
+:root[data-theme="dark"] .theme-show-dark {
+  display: block;
+}
+:root[data-theme="dark"] .theme-show-light {
+  display: none;
+}
+
+@keyframes reveal-rise {
+  from { opacity: 0; translate: 0 8px; }
+}
+@keyframes reveal-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes reveal-grow {
+  from { scale: 0 1; }
+}
+@keyframes reveal-pop {
+  from { opacity: 0; transform: scale(0.2); }
+  70% { opacity: 1; transform: scale(1.15); }
 }

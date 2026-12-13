@@ -6,7 +6,7 @@ export function LogoMark({ className }: { className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={cn("inline-flex size-8 items-center justify-center rounded-md bg-accent text-bg-primary", className)}
+      className={cn("inline-flex size-8 items-center justify-center rounded-md bg-accent text-on-accent", className)}
     >
       <Divide className="size-5" strokeWidth={2.25} />
     </span>
