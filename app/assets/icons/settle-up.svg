@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="104" viewBox="0 0 128 104" fill="none" stroke="#352397" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Settle up">
+  <title>Settle up</title>
+  <defs>
+    <linearGradient id="st-wallet" x1="0" y1="0" x2="0.8" y2="1">
+      <stop stop-color="#F8F6FF"/>
+      <stop offset="1" stop-color="#CCBCFF"/>
+    </linearGradient>
+  </defs>
+  <path d="M10 35Q10 23 22 20L78 7Q88 5 91 15L96 34Z" fill="url(#st-wallet)"/>
+  <path d="M25 27 79 14" stroke="#AC95F8" stroke-width="4.5"/>
+  <rect x="10" y="27" width="95" height="57" rx="12" fill="url(#st-wallet)"/>
+  <path fill="#fff" d="M110 51v12a5 5 0 0 1-5 5H84a11 11 0 0 1 0-22h21a5 5 0 0 1 5 5Z"/>
+  <circle cx="85" cy="57" r="4" stroke="none" fill="#6852C9"/>
+  <g transform="translate(101 78)">
+    <circle r="19" fill="#BDF9E3"/>
+    <path d="M-8 0l5.5 5.5L8-6" stroke="#233961" stroke-width="4.2"/>
+  </g>
+</svg>

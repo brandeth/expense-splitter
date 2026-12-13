@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="104" viewBox="0 0 128 104" fill="none" stroke="#352397" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Create a group">
+  <title>Create a group</title>
+  <defs>
+    <linearGradient id="st-group" x1="0" y1="0" x2="0.8" y2="1">
+      <stop stop-color="#F4F0FF"/>
+      <stop offset="1" stop-color="#C4B2FF"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(30 42) scale(0.8)">
+    <path fill="url(#st-group)" d="M-30 51v-7a30 28 0 0 1 60 0v7q0 5-30 5t-30-5Z"/>
+    <rect x="-16" y="-21" width="32" height="38" rx="16" fill="#fff"/>
+    <path fill="#5742CC" stroke="none" d="M-15-2Q-17-20 0-20Q16-20 15-2Q5-2 2-10Q-2-1-15-2Z"/>
+    <rect x="-16" y="-21" width="32" height="38" rx="16"/>
+  </g>
+  <g transform="translate(98 42) scale(0.8)">
+    <path fill="url(#st-group)" d="M-30 51v-7a30 28 0 0 1 60 0v7q0 5-30 5t-30-5Z"/>
+    <rect x="-16" y="-21" width="32" height="38" rx="16" fill="#fff"/>
+    <path fill="#5742CC" stroke="none" d="M-15-3Q-15-20 0-20Q15-20 15-2Q8-2 5-9Q1-2-15-3Z"/>
+    <rect x="-16" y="-21" width="32" height="38" rx="16"/>
+  </g>
+  <g transform="translate(64 31) scale(1)">
+    <path fill="url(#st-group)" d="M-30 51v-7a30 28 0 0 1 60 0v7q0 5-30 5t-30-5Z"/>
+    <rect x="-16" y="-21" width="32" height="38" rx="16" fill="#fff"/>
+    <path fill="#5742CC" stroke="none" d="M-15-1Q-16-20 0-20Q16-20 15-2Q6-2 1-11Q-4-1-15-1Z"/>
+    <rect x="-16" y="-21" width="32" height="38" rx="16"/>
+  </g>
+  <g transform="translate(103 79)">
+    <circle r="19" fill="#BDF9E3"/>
+    <path d="M-8 0H8M0-8V8" stroke="#233961" stroke-width="4.2"/>
+  </g>
+</svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="136" height="128" viewBox="0 0 136 128" fill="none" stroke="#352397" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Settled receipt">
+  <title>Settled receipt</title>
+  <g transform="rotate(-15 59 64)">
+    <path fill="#FFFEFF" d="M20 112V24a8 8 0 0 1 8-8h62a8 8 0 0 1 8 8v88l-13-11-13 11-13-11-13 11-13-11Z"/>
+    <path d="M40 36h38M40 54h38M40 72h26" stroke="#6850E5" stroke-width="4.5"/>
+  </g>
+  <g transform="translate(101 91)">
+    <circle r="19" fill="#BDF9E3"/>
+    <path d="M-8 0l5.5 5.5L8-6" stroke="#233961" stroke-width="4.2"/>
+  </g>
+  <path d="M101 20l4-12M111 27l11-10M116 37l12-2" stroke="#5543DC" stroke-width="5.5"/>
+</svg>
