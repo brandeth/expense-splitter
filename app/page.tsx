@@ -4,6 +4,7 @@ import { Check, Minus, Plus } from "lucide-react";
 import { GuestButton } from "@/components/auth/guest-button";
 import { DinnerSplit } from "@/components/landing/dinner-split";
 import { Features } from "@/components/landing/features";
+import { HoverMotion } from "@/components/landing/hover-motion";
 import { ProductPreview } from "@/components/landing/product-preview";
 import {
   AddExpensesArt,
@@ -137,7 +138,9 @@ export default function Home() {
                 The demo opens with five sample groups. No email needed.
               </p>
             </div>
-            <DinnerSplit className="mx-auto w-full max-w-xl lg:max-w-none" />
+            <HoverMotion className="mx-auto w-full max-w-xl lg:max-w-none">
+              <DinnerSplit className="block w-full" />
+            </HoverMotion>
           </div>
         </section>
 
