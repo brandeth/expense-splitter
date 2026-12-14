@@ -14,6 +14,10 @@ import { useRef } from "react";
  * - Entrance groups (`.ds-enter-*`) are left alone: they wrap the moving parts
  *   rather than carry those classes, so they play once on load and never loop.
  *
+ * Parts that shouldn't move until hovered (the demo group scenes) declare their
+ * animation `paused` in CSS: they rest on their first keyframe until `start`.
+ * Keyboard focus inside the wrapper (a card's link) starts and settles them too.
+ *
  * With reduced motion the CSS defines no animations, so there's nothing to drive.
  */
 export function HoverMotion({ children, className }: { children: React.ReactNode; className?: string }) {
@@ -54,7 +58,14 @@ export function HoverMotion({ children, className }: { children: React.ReactNode
   };
 
   return (
-    <div ref={ref} onPointerEnter={start} onPointerLeave={settle} className={className}>
+    <div
+      ref={ref}
+      onPointerEnter={start}
+      onPointerLeave={settle}
+      onFocus={start}
+      onBlur={settle}
+      className={className}
+    >
       {children}
     </div>
   );
