@@ -41,9 +41,9 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 - [x] Target Node.js 26 LTS (`.nvmrc`, `@types/node` 26)
 - [x] Install Node.js 26 LTS locally
 - [ ] Set Node 26 on the host
-- [ ] Choose the hosting provider (Vercel fits Next.js best)
+- [x] Choose the hosting provider: Vercel
 - [ ] Set up the shared hosted Supabase project (`frontend-projects`): run the migrations in its SQL Editor, expose the `expense_splitter` schema, and save its keys to the host. Step by step in [`docs/deployment.md`](docs/deployment.md). Local development runs on the CLI stack meanwhile.
-- [ ] Push the repo to GitHub, connect it to the host, and deploy the scaffold
+- [x] Push the repo to GitHub, connect it to the host, and deploy (live at https://reygarcia-expense-splitter.vercel.app/)
 
 **Done when:** decisions are recorded in `AGENTS.md` and `README.md`, `npm test` runs, and a live preview URL exists.
 

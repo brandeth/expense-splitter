@@ -4,9 +4,9 @@ A group expense-splitting app with multi-currency support, flexible split types,
 
 **Challenge:** [Expense Splitter on Frontend Mentor](https://www.frontendmentor.io/challenges/expense-splitter)
 
-**Live URL:** _not deployed yet_
+**Live URL:** [reygarcia-expense-splitter.vercel.app](https://reygarcia-expense-splitter.vercel.app/) · try it without an account at [/guest](https://reygarcia-expense-splitter.vercel.app/guest)
 
-> **Status:** early development. The design system, app shell, money engine, database and accounts are in place (Phases 1-3); the group dashboard and expense features come next. This README follows the challenge's `README-template.md` and is filled in as decisions are made. The phased build plan is in [ROADMAP.md](ROADMAP.md).
+> **Status:** every Core feature and all three design challenges are built, and the app is live on Vercel. The quality pass (Lighthouse on the live site, a screen reader run, optimistic updates) and a differentiator are still in progress. This README follows the challenge's `README-template.md` and is filled in as decisions are made. The phased build plan is in [ROADMAP.md](ROADMAP.md).
 
 ---
 
@@ -14,7 +14,7 @@ A group expense-splitting app with multi-currency support, flexible split types,
 
 Expense Splitter helps roommates, travel companions and friend groups log who paid for what, split costs flexibly, and see a clear path to settling up.
 
-**Core features (planned):**
+**Core features:**
 
 - **Groups:** create groups, add members (including name-only members without accounts), set a default currency
 - **Expenses:** log an expense with description, amount, currency, date, category and payer; edit and delete
@@ -37,7 +37,7 @@ Expense Splitter helps roommates, travel companions and friend groups log who pa
 | Authentication | Supabase Auth (email and password; anonymous sign-ins for the guest demo) |
 | Testing | Vitest |
 | Currency API | [Frankfurter v2](https://frankfurter.dev/) (European Central Bank rates, no key) |
-| Hosting | _TBD_ |
+| Hosting | Vercel (app), Supabase (database and auth) |
 
 ---
 
@@ -126,7 +126,7 @@ Settling up is the payoff, so it should feel trustworthy first and satisfying se
 - **Members leave, they aren't deleted.** A member can be removed only when their balance is zero. They disappear from the group and from new splits, but past expenses still show their name, so history and balances never change. You can't remove yourself.
 - **Deleting a group** is for its creator, only when every balance is zero, behind a confirmation dialog. It removes the group's expenses and payments too.
 - **Sessions that outlive their account end politely.** A guest deleted by the 24-hour cleanup (or any account removed while signed in) can still hold a valid-looking session for a while. Before any change is saved the app confirms the account still exists, and if not, signs the visitor out with a short explanation instead of showing an error. "Try as Guest" from such a session starts a fresh demo.
-- **Exchange rates come from Frankfurter** (European Central Bank reference rates, no API key). The server fetches every supported currency against the dollar in one request, caches it for about an hour, and works out any other pair from that table, rounded to 6 significant digits. The browser never talks to the provider.
+- **Exchange rates come from Frankfurter** (European Central Bank reference rates, no API key). The server fetches every supported currency against the dollar in one request, caches it for about an hour, and works out any other pair from that table. Its first answer after a quiet spell can take 7-10 seconds, so each attempt waits up to 10 seconds and a timeout or server error gets one retry, all within 15 seconds, rounded to 6 significant digits. The browser never talks to the provider.
 - **Rates never block entry.** If a refresh fails, the app keeps using the last rates it fetched and says "Rates may be outdated" with when they were last updated. If it has none at all, the rate field asks for the rate you used instead, and you can still save.
 - **You can set your own rate,** for example what your card actually charged. The expense keeps that rate and remembers it was set by hand. ECB rates are published once per working day, so the field shows which day the live rate is from.
 - **Converted amounts sit under the original.** A yen expense in a dollar group shows ¥8,340 with $55.88 beneath it, and the expanded row shows the rate used ("1 JPY = 0.0067 USD"). Currency codes are abbreviations with the full name for screen readers and on hover, and screen readers hear amounts as words ("8,340 Japanese yen, which is 55.88 US dollars").
