@@ -2,32 +2,34 @@
  * Records the product walkthrough with Playwright.
  *
  *   node demo/record.ts                    full desktop walkthrough
- *   node demo/record.ts --phone            the phone clip
  *   node demo/record.ts --scene landing    one or more scenes (comma-separated)
  *   node demo/record.ts --speed 3          faster, for checking a scene
  *   node demo/record.ts --headed           watch it in a window
+ *   node demo/record.ts --link example.com the address on the end card
  *
  * Expects the app at --base-url (default http://localhost:3001, the
  * production build from `npm run start -- -p 3001`) against the local
- * Supabase stack. Videos land in demo/output/ as .webm, each with a .json
- * sidecar that says where the walkthrough starts, so the blank frames from
- * before the first page load can be trimmed by demo/convert.ps1.
+ * Supabase stack. The desktop take is 1440×810 CSS pixels at 4/3 scale, so it
+ * comes out at 1920×1080 with text a little larger than a 1080p window would
+ * give. Frames come from Chrome's screencast (lib/screencast.ts) and ffmpeg
+ * encodes them into an H.264 MP4 in demo/output/, ready to upload.
  */
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { chromium, type Browser, type BrowserContextOptions } from "playwright";
 import { Director } from "./lib/director.ts";
 import { installOverlay } from "./lib/overlay.ts";
-import { desktopScenes, phoneScenes, type Scene } from "./scenes/index.ts";
+import { Screencast } from "./lib/screencast.ts";
+import { desktopScenes, type Scene } from "./scenes/index.ts";
 
 const { values: args } = parseArgs({
   options: {
     scene: { type: "string" },
-    phone: { type: "boolean", default: false },
     speed: { type: "string", default: process.env.DEMO_SPEED ?? "1" },
     "base-url": { type: "string", default: process.env.DEMO_BASE_URL ?? "http://localhost:3001" },
     headed: { type: "boolean", default: false },
+    link: { type: "string", default: process.env.DEMO_LINK ?? "github.com/brandeth/expense-splitter" },
   },
 });
 
@@ -37,15 +39,8 @@ const speed = Number(args.speed);
 if (!(speed > 0)) throw new Error(`--speed must be a positive number, got ${args.speed}`);
 
 const DESKTOP: BrowserContextOptions = {
-  viewport: { width: 1440, height: 900 },
-  deviceScaleFactor: 1,
-};
-
-const PHONE: BrowserContextOptions = {
-  viewport: { width: 390, height: 844 },
-  deviceScaleFactor: 2,
-  isMobile: true,
-  hasTouch: true,
+  viewport: { width: 1440, height: 810 },
+  deviceScaleFactor: 4 / 3,
 };
 
 /** Shared by every context, recorded or not. */
@@ -57,62 +52,57 @@ const BASE: BrowserContextOptions = {
 };
 
 async function main() {
-  const all = args.phone ? phoneScenes : desktopScenes;
-  const scenes = pickScenes(all, args.scene);
-  if (scenes.length === 0) throw new Error(args.phone ? "No phone scenes yet." : "No scenes to record.");
+  const scenes = pickScenes(desktopScenes, args.scene);
+  if (scenes.length === 0) throw new Error("No scenes to record.");
 
   await assertAppIsUp();
   await mkdir(OUTPUT, { recursive: true });
 
-  const device = args.phone ? PHONE : DESKTOP;
+  const device = DESKTOP;
   const browser = await chromium.launch({ headless: !args.headed });
   try {
     // A scene recorded on its own may need a guest session first: make it off camera.
     const storageState = scenes[0].needs === "guest" ? await guestSession(browser, device) : undefined;
 
-    const viewport = device.viewport!;
-    const context = await browser.newContext({
-      ...BASE,
-      ...device,
-      storageState,
-      recordVideo: { dir: OUTPUT, size: { width: viewport.width, height: viewport.height } },
-    });
-    const contextStarted = performance.now();
+    const context = await browser.newContext({ ...BASE, ...device, storageState });
     await context.addInitScript(installOverlay);
 
     const page = await context.newPage();
+    // Start on the dark page colour, so the first frames aren't white.
+    await page.setContent('<html style="background:#0a0d13"></html>');
+
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("console", (message) => {
       if (message.type() === "error") errors.push(message.text());
     });
 
-    const director = new Director(page, { baseUrl, speed });
-    let trimStart = 0;
-    for (const [index, scene] of scenes.entries()) {
+    const viewport = device.viewport!;
+    const scale = device.deviceScaleFactor ?? 1;
+    const size = { width: Math.round(viewport.width * scale), height: Math.round(viewport.height * scale) };
+    const name = `desktop-${args.scene ? scenes.map((s) => s.name).join("+") : "full"}-${stamp()}`;
+    const screencast = new Screencast(path.join(OUTPUT, `.${name}-frames`), size);
+    await screencast.start(page);
+    const started = performance.now();
+
+    const director = new Director(page, { baseUrl, speed, link: args.link });
+    for (const scene of scenes) {
       console.log(`▶ ${scene.name}`);
-      const started = performance.now();
-      if (index === 0) trimStart = (started - contextStarted) / 1000;
+      const sceneStarted = performance.now();
       await scene.run(director);
-      console.log(`  done in ${((performance.now() - started) / 1000).toFixed(1)}s`);
+      console.log(`  done in ${((performance.now() - sceneStarted) / 1000).toFixed(1)}s`);
     }
     // A beat at the end, so the clip doesn't cut off mid-movement.
     await director.pause(1200);
-
-    const video = page.video();
+    await screencast.stop();
     await context.close();
-    if (!video) throw new Error("No video was recorded.");
 
-    const name = `${args.phone ? "phone" : "desktop"}-${args.scene ? scenes.map((s) => s.name).join("+") : "full"}-${stamp()}`;
-    const target = path.join(OUTPUT, `${name}.webm`);
-    await video.saveAs(target);
-    await video.delete();
-    await writeFile(
-      path.join(OUTPUT, `${name}.json`),
-      JSON.stringify({ trimStart: Number(trimStart.toFixed(2)), scenes: scenes.map((s) => s.name), speed }, null, 2),
-    );
+    const target = path.join(OUTPUT, `${name}.mp4`);
+    const seconds = ((performance.now() - started) / 1000).toFixed(1);
+    console.log(`\nEncoding ${screencast.frameCount} frames (${seconds}s)…`);
+    await screencast.encode(target);
+    console.log(`Saved ${path.relative(process.cwd(), target)} (${size.width}×${size.height})`);
 
-    console.log(`\nSaved ${path.relative(process.cwd(), target)} (trim ${trimStart.toFixed(2)}s from the start)`);
     if (errors.length > 0) {
       console.warn(`\n${errors.length} page error(s) during the take:`);
       for (const error of new Set(errors)) console.warn(`  - ${error}`);

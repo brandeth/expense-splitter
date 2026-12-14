@@ -14,8 +14,18 @@
  * Nothing here ships with the app: it exists only in the recording browser.
  */
 
+export type EndCard = {
+  title: string;
+  /** The tagline; text after the first sentence is drawn in the accent. */
+  tagline: string;
+  points: string[];
+  stack: string;
+  link: string;
+};
+
 export type OverlayApi = {
   caption(text: string | null): void;
+  endCard(card: EndCard | null): void;
 };
 
 declare global {
@@ -79,9 +89,9 @@ export function installOverlay() {
           to { transform: translate(var(--x), var(--y)) scale(1); opacity: 0; }
         }
         .caption {
-          position: fixed; left: 50%; bottom: 32px;
-          max-width: min(46rem, calc(100vw - 48px));
-          padding: 10px 18px;
+          position: fixed; left: 50%; bottom: 36px;
+          max-width: calc(100vw - 64px);
+          padding: 12px 24px;
           border: 1px solid var(--color-border, #212935);
           border-radius: 9999px;
           background: color-mix(in srgb, var(--color-surface, #10141c) 92%, transparent);
@@ -89,7 +99,7 @@ export function installOverlay() {
           box-shadow: var(--shadow-lg, 0 10px 15px -3px rgba(0, 0, 0, 0.5));
           color: var(--color-text-primary, #e7ebf2);
           font-family: var(--font-sans, system-ui, sans-serif);
-          font-size: 17px; font-weight: 600; line-height: 1.4; letter-spacing: -0.005em;
+          font-size: 24px; font-weight: 700; line-height: 1.35; letter-spacing: -0.01em;
           text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
           transform: translate(-50%, 12px);
           opacity: 0;
@@ -97,11 +107,47 @@ export function installOverlay() {
         }
         .caption.shown { opacity: 1; transform: translate(-50%, 0); }
         .caption .dot {
-          display: inline-block; width: 8px; height: 8px; margin-right: 10px;
+          display: inline-block; width: 10px; height: 10px; margin-right: 12px;
           border-radius: 9999px; background: var(--color-accent, #5b8def);
           vertical-align: 0.08em;
         }
+        .end {
+          position: fixed; inset: 0; display: grid; place-content: center; gap: 28px;
+          padding: 48px; text-align: center;
+          background:
+            radial-gradient(60% 50% at 50% 40%, color-mix(in srgb, var(--color-accent, #5b8def) 14%, transparent), transparent),
+            var(--color-bg-primary, #0a0d13);
+          color: var(--color-text-primary, #e7ebf2);
+          font-family: var(--font-sans, system-ui, sans-serif);
+          opacity: 0; transition: opacity 600ms ease;
+        }
+        .end[hidden] { display: none; }
+        .end.shown { opacity: 1; }
+        .end > * { transform: translateY(14px); opacity: 0; transition: transform 700ms cubic-bezier(0.2, 0.7, 0.3, 1), opacity 700ms ease; }
+        .end.shown > * { transform: none; opacity: 1; }
+        .end.shown > :nth-child(2) { transition-delay: 120ms; }
+        .end.shown > :nth-child(3) { transition-delay: 260ms; }
+        .end.shown > :nth-child(4) { transition-delay: 400ms; }
+        .end.shown > :nth-child(5) { transition-delay: 540ms; }
+        .end .brand { display: flex; align-items: center; justify-content: center; gap: 16px; font-size: 30px; font-weight: 800; letter-spacing: -0.02em; }
+        .end .mark {
+          display: grid; place-items: center; width: 52px; height: 52px; border-radius: 12px;
+          background: var(--color-accent, #5b8def); color: #fff;
+        }
+        .end .mark svg { width: 32px; height: 32px; }
+        .end .tagline { margin: 0; font-size: 60px; font-weight: 800; line-height: 1.08; letter-spacing: -0.03em; }
+        .end .tagline em { font-style: normal; color: var(--color-accent, #5b8def); }
+        .end .points { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 0; padding: 0; list-style: none; }
+        .end .points li {
+          padding: 8px 16px; border: 1px solid var(--color-border, #212935); border-radius: 9999px;
+          background: var(--color-surface, #10141c); color: var(--color-text-secondary, #a3adbd);
+          font-size: 20px; font-weight: 600;
+        }
+        .end .meta { display: grid; gap: 8px; }
+        .end .stack { color: var(--color-text-secondary, #a3adbd); font-size: 20px; font-weight: 500; }
+        .end .link { color: var(--color-accent, #5b8def); font-family: var(--font-mono, ui-monospace, monospace); font-size: 24px; font-weight: 600; }
       </style>
+      <div class="end" hidden></div>
       <div class="caption"><span class="dot"></span><span class="text"></span></div>
       <div class="cursor">
         <svg viewBox="0 0 26 26" fill="none">
@@ -114,6 +160,42 @@ export function installOverlay() {
     const cursor = root.querySelector<HTMLElement>(".cursor")!;
     const caption = root.querySelector<HTMLElement>(".caption")!;
     const captionText = root.querySelector<HTMLElement>(".caption .text")!;
+    const end = root.querySelector<HTMLElement>(".end")!;
+
+    function setEndCard(card: EndCard | null) {
+      if (!card) {
+        end.classList.remove("shown");
+        end.hidden = true;
+        return;
+      }
+      const make = (tag: string, className: string, text = "") => {
+        const element = document.createElement(tag);
+        element.className = className;
+        element.textContent = text;
+        return element;
+      };
+      const brand = make("div", "brand");
+      // The app's logo: Lucide's "divide" glyph on the accent tile.
+      const mark = make("span", "mark");
+      mark.innerHTML =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round">' +
+        '<circle cx="12" cy="6" r="2"/><line x1="5" x2="19" y1="12" y2="12"/><circle cx="12" cy="18" r="2"/></svg>';
+      brand.append(mark, make("span", "", card.title));
+      const tagline = make("p", "tagline");
+      const split = card.tagline.indexOf(". ");
+      if (split === -1) tagline.textContent = card.tagline;
+      else tagline.append(card.tagline.slice(0, split + 1), document.createElement("br"), make("em", "", card.tagline.slice(split + 2)));
+      const points = make("ul", "points");
+      for (const point of card.points) points.append(make("li", "", point));
+      const meta = make("div", "meta");
+      meta.append(make("div", "stack", card.stack), make("div", "link", card.link));
+      end.replaceChildren(brand, tagline, points, meta);
+      end.hidden = false;
+      cursor.style.opacity = "0";
+      caption.classList.remove("shown");
+      void end.offsetWidth;
+      end.classList.add("shown");
+    }
 
     function place(x: number, y: number) {
       state.x = x;
@@ -173,7 +255,7 @@ export function installOverlay() {
     );
     addEventListener("pagehide", save);
 
-    window.__demo = { caption: (text) => setCaption(text, true) };
+    window.__demo = { caption: (text) => setCaption(text, true), endCard: setEndCard };
     document.documentElement.appendChild(host);
   }
 
