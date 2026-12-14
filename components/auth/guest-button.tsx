@@ -10,7 +10,10 @@ import { captchaTokenFrom } from "@/lib/auth/captcha";
 import { useCaptcha } from "./use-captcha";
 
 type GuestButtonProps = Omit<ButtonProps, "type"> & {
-  /** Start the demo as soon as the page is ready (the shareable /guest link). */
+  /**
+   * Start the demo as soon as the page is ready (the shareable /guest link).
+   * The link's `?group=` (a `DEMO_GROUPS` key) picks the sample group it opens in.
+   */
   autoStart?: boolean;
 };
 
@@ -26,12 +29,14 @@ export function GuestButton({ children = "Try as Guest", autoStart = false, ...p
   const { attach, onSubmit, field: captchaField, waiting } = useCaptcha({ autoSubmit: autoStart, resetKey: attempts });
 
   async function start(formData: FormData) {
+    // Read when submitted, not in render, so the /guest page stays static.
+    const group = autoStart ? (new URLSearchParams(window.location.search).get("group") ?? undefined) : undefined;
     try {
       // Redirects to the app when there's a session to resume, or once the demo is ready.
-      await openDemo();
+      await openDemo(group);
       const problem = await signInAsGuest(captchaTokenFrom(formData));
       if (!problem) {
-        await openDemo();
+        await openDemo(group);
         return;
       }
       router.push(`/sign-in?error=${problem}`);

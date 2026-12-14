@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Check } from "lucide-react";
 import { GuestButton } from "@/components/auth/guest-button";
 import { DinnerSplit } from "@/components/landing/dinner-split";
+import { DemoGroups } from "@/components/landing/demo-groups";
 import { Features } from "@/components/landing/features";
 import { HoverMotion } from "@/components/landing/hover-motion";
 import { ProductPreview } from "@/components/landing/product-preview";
@@ -245,6 +246,23 @@ export default function Home() {
             </Reveal>
             <div className="mt-8">
               <Features preview={preview} />
+            </div>
+          </div>
+        </section>
+
+        {/* Demo groups */}
+        <section id="demo-groups" aria-labelledby="demo-groups-heading" className="border-t border-border-subtle">
+          <div className={`${container} py-16 lg:py-20`}>
+            <Reveal className="mx-auto max-w-2xl text-center">
+              <h2 id="demo-groups-heading" className="reveal-rise text-2xl font-bold tracking-tight sm:text-3xl">
+                Pick a demo group
+              </h2>
+              <p className="reveal-rise mt-2 text-text-secondary [--reveal-after:80ms]">
+                See how shared expenses work with sample data. No account needed.
+              </p>
+            </Reveal>
+            <div className="mt-10">
+              <DemoGroups />
             </div>
           </div>
         </section>

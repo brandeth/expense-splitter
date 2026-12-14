@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { demoGroupName } from "@/lib/domain/demo-groups";
 import { DEMO_NUDGE_COOKIE, DEMO_NUDGE_MAX_AGE } from "@/lib/guest-nudge";
 import { getSampleGroups } from "@/lib/sample-data";
 import { createClient } from "@/lib/supabase/server";
@@ -33,6 +34,22 @@ export async function prepareDemo(): Promise<boolean> {
   // A new demo gets its own one-time prompt.
   (await cookies()).delete(DEMO_NUDGE_COOKIE);
   return true;
+}
+
+/**
+ * Where the demo opens: the sample group a landing card asked for (its
+ * `DEMO_GROUPS` key), when this user has a group by that name, else the
+ * overview. The oldest match wins, which is the demo's own copy. A guest who
+ * renamed or deleted it, or an account without it, lands on the overview.
+ */
+export async function demoLandingPath(group: unknown): Promise<string> {
+  const name = demoGroupName(group);
+  if (!name) return "/groups";
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("groups").select("id").eq("name", name).order("created_at").limit(1);
+  if (error) console.error(error);
+  const [match] = data ?? [];
+  return match ? `/groups/${match.id}` : "/groups";
 }
 
 /**

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { AuthError } from "@supabase/supabase-js";
-import { prepareDemo } from "@/lib/data/guest";
+import { demoLandingPath, prepareDemo } from "@/lib/data/guest";
 import { DEMO_NUDGE_COOKIE } from "@/lib/guest-nudge";
 import { siteUrl } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
@@ -186,8 +186,10 @@ export async function signOut(): Promise<void> {
 /**
  * Opens the demo for the current session, or answers `ready: false` when there
  * isn't one. The browser then signs in anonymously and calls this again.
+ * `group` is a `DEMO_GROUPS` key from a landing card: the demo then opens in
+ * that sample group. It comes from the browser, so it's only matched, never trusted.
  */
-export async function openDemo(): Promise<{ ready: false }> {
+export async function openDemo(group?: string): Promise<{ ready: false }> {
   let ready: boolean;
   try {
     ready = await prepareDemo();
@@ -197,5 +199,5 @@ export async function openDemo(): Promise<{ ready: false }> {
   }
   if (!ready) return { ready: false };
   revalidatePath("/", "layout");
-  redirect("/groups");
+  redirect(await demoLandingPath(group));
 }

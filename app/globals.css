@@ -499,6 +499,202 @@
   display: none;
 }
 
+/*
+  "Pick a demo group" cards (components/landing/demo-groups.tsx). The scenes were
+  drawn on a navy night sky, so on the dark theme the card takes that navy (a
+  little accent in the surface, as in the mockup) and the sky-less drawing melts
+  into it. On light the card stays plain; the scene brings its own sky.
+*/
+.demo-card {
+  background-color: light-dark(
+    var(--color-surface),
+    color-mix(in oklab, var(--color-accent) 6%, var(--color-surface))
+  );
+}
+
+/*
+  Demo group scene colors. The scenes were drawn at night; on the light theme
+  their backdrop turns to day: a pale sky, then clouds, hills and silhouettes in
+  blue tints mixed from the accent, deeper the nearer they stand (Fuji and the
+  viaduct deepest, so the snow and the train still stand out). Each value is
+  light-dark(day, the drawing's own night color). People, the train, the building
+  and the props keep their colors in both themes.
+*/
+.demo-scene {
+  --demo-sky-1: light-dark(color-mix(in oklab, var(--color-accent) 5%, var(--color-surface)), #111826);
+  --demo-sky-2: light-dark(color-mix(in oklab, var(--color-accent) 12%, var(--color-surface)), #141c2a);
+  --demo-cloud-1: light-dark(color-mix(in oklab, var(--color-accent) 16%, var(--color-surface)), #263753);
+  --demo-cloud-2: light-dark(color-mix(in oklab, var(--color-accent) 20%, var(--color-surface)), #1c2a46);
+  --demo-cloud-3: light-dark(color-mix(in oklab, var(--color-accent) 22%, var(--color-surface)), #192841);
+  --demo-dusk-1: light-dark(color-mix(in oklab, var(--color-accent) 24%, var(--color-surface)), #253758);
+  --demo-dusk-2: light-dark(color-mix(in oklab, var(--color-accent) 30%, var(--color-surface)), #162136);
+  --demo-hills-1: light-dark(color-mix(in oklab, var(--color-accent) 32%, var(--color-surface)), #273e68);
+  --demo-hills-2: light-dark(color-mix(in oklab, var(--color-accent) 38%, var(--color-surface)), #1c2e4f);
+  --demo-hills-3: light-dark(color-mix(in oklab, var(--color-accent) 42%, var(--color-surface)), #17243e);
+  --demo-fuji-1: light-dark(color-mix(in oklab, var(--color-accent) 50%, var(--color-surface)), #3b5793);
+  --demo-fuji-2: light-dark(color-mix(in oklab, var(--color-accent) 58%, var(--color-surface)), #2d487f);
+  --demo-fuji-3: light-dark(color-mix(in oklab, var(--color-accent) 66%, var(--color-surface)), #233862);
+  --demo-end-1: light-dark(color-mix(in oklab, var(--color-accent) 40%, var(--color-surface)), #334d7e);
+  --demo-end-2: light-dark(color-mix(in oklab, var(--color-accent) 50%, var(--color-surface)), #243859);
+  --demo-bush-1: light-dark(color-mix(in oklab, var(--color-accent) 40%, var(--color-surface)), #2f4776);
+  --demo-bush-2: light-dark(color-mix(in oklab, var(--color-accent) 50%, var(--color-surface)), #192a49);
+  --demo-track-1: light-dark(color-mix(in oklab, var(--color-accent) 44%, var(--color-surface)), #334b78);
+  --demo-track-2: light-dark(color-mix(in oklab, var(--color-accent) 52%, var(--color-surface)), #22385d);
+  --demo-track-3: light-dark(color-mix(in oklab, var(--color-accent) 58%, var(--color-surface)), #1b2a4a);
+  --demo-chair-1: light-dark(color-mix(in oklab, var(--color-accent) 32%, var(--color-surface)), #2e456d);
+  --demo-chair-2: light-dark(color-mix(in oklab, var(--color-accent) 40%, var(--color-surface)), #213554);
+  --demo-chair-3: light-dark(color-mix(in oklab, var(--color-accent) 48%, var(--color-surface)), #121b2b);
+  --demo-table-1: light-dark(color-mix(in oklab, var(--color-accent) 22%, var(--color-surface)), #293e64);
+  --demo-table-2: light-dark(color-mix(in oklab, var(--color-accent) 30%, var(--color-surface)), #1a2945);
+  --demo-shadow-1: light-dark(color-mix(in oklab, var(--color-accent) 30%, var(--color-surface)), #17223a);
+  --demo-shadow-2: light-dark(color-mix(in oklab, var(--color-accent) 30%, var(--color-surface)), #101827);
+  --demo-shadow-3: light-dark(color-mix(in oklab, var(--color-accent) 30%, var(--color-surface)), #192740);
+  --demo-shadow-4: light-dark(color-mix(in oklab, var(--color-accent) 44%, var(--color-surface)), #111b2b);
+  /* The keys were silver against the night; by day they'd fade into the pale sky,
+     so their steel goes a few steps deeper (the white glints stay). */
+  --demo-key-1: light-dark(color-mix(in oklab, var(--color-accent) 18%, var(--color-surface)), #eaf3ff);
+  --demo-key-2: light-dark(color-mix(in oklab, var(--color-accent) 40%, var(--color-surface)), #b6cbed);
+  --demo-key-3: light-dark(color-mix(in oklab, var(--color-accent) 52%, var(--color-surface)), #97b4df);
+  --demo-blade-1: light-dark(color-mix(in oklab, var(--color-accent) 22%, var(--color-surface)), #dcecff);
+  --demo-blade-2: light-dark(color-mix(in oklab, var(--color-accent) 44%, var(--color-surface)), #abc4e6);
+  --demo-blade-3: light-dark(color-mix(in oklab, var(--color-accent) 32%, var(--color-surface)), #c9ddfb);
+  --demo-blade-4: light-dark(color-mix(in oklab, var(--color-accent) 44%, var(--color-surface)), #aac2e7);
+  --demo-ring-1: light-dark(color-mix(in oklab, var(--color-accent) 62%, var(--color-surface)), #829ec9);
+  --demo-ring-2: light-dark(color-mix(in oklab, var(--color-accent) 20%, var(--color-surface)), #ebf4ff);
+  --demo-ring-3: light-dark(color-mix(in oklab, var(--color-accent) 42%, var(--color-surface)), #b3c9ee);
+  --demo-ring-4: light-dark(color-mix(in oklab, var(--color-accent) 66%, var(--color-surface)), #7897c6);
+  --demo-groove: light-dark(color-mix(in oklab, var(--color-accent) 62%, var(--color-surface)), #8faed6);
+}
+
+/*
+  Demo group scenes (components/landing/demo-art/). Nothing moves until the card
+  is hovered or its link focused: every part rests paused on its first keyframe,
+  the drawn pose, and HoverMotion loops it from there, then lets it finish its
+  swing on leave. Started by the visitor, so it may run as long as they hover.
+  Pivots are in each part's own coordinates (transform-box: view-box), where it
+  attaches: a branch at its root, keys at their ring, a head at the neck. Parts
+  that carry their own transform (blossoms, the key ring) move inside or around
+  a plain wrapper, because rotate and translate compose outside a transform.
+*/
+@media (prefers-reduced-motion: no-preference) {
+  .demo-scene .ds-move {
+    transform-box: view-box;
+    animation-duration: var(--demo-time, 3s);
+    animation-timing-function: ease-in-out;
+    animation-play-state: paused;
+    /* A finished animation without fill drops out of getAnimations(), and the next hover couldn't restart it. */
+    animation-fill-mode: both;
+  }
+  /* Trip to Japan */
+  .demo-scene .demo-branch {
+    animation-name: demo-sway;
+    transform-origin: 29px 105px;
+    --demo-swing: 1.8deg;
+    --demo-time: 3.4s;
+  }
+  .demo-scene .demo-blossom {
+    animation-name: demo-sway;
+    transform-origin: 0 0;
+    --demo-swing: 9deg;
+    --demo-time: 2.6s;
+  }
+  .demo-scene .demo-petals {
+    animation-name: demo-drift;
+    --demo-time: 3.4s;
+  }
+  .demo-scene .demo-train {
+    animation-name: demo-glide;
+    --demo-shift: -4px;
+    --demo-time: 2.8s;
+  }
+  .demo-scene .demo-jp-cap {
+    animation-name: demo-sway;
+    transform-origin: 70px 264px;
+    --demo-swing: -1.2deg;
+    --demo-time: 3s;
+  }
+  .demo-scene .demo-jp-bun {
+    animation-name: demo-sway;
+    transform-origin: 158px 264px;
+    --demo-swing: 1.6deg;
+    --demo-time: 2.2s;
+  }
+  .demo-scene .demo-jp-glasses {
+    animation-name: demo-sway;
+    transform-origin: 270px 264px;
+    --demo-swing: 1deg;
+    --demo-time: 3.6s;
+  }
+  /* Apartment 4B */
+  .demo-scene .demo-keys {
+    animation-name: demo-sway;
+    transform-origin: 155.8px 30.5px;
+    --demo-swing: 6deg;
+    --demo-time: 2.4s;
+  }
+  .demo-scene .demo-tenant {
+    animation-name: demo-sway;
+    transform-origin: 95px 274px;
+    --demo-swing: 1.4deg;
+    --demo-time: 3.2s;
+  }
+  .demo-scene .demo-leaves {
+    animation-name: demo-sway;
+    /* Where the stems meet the soil, behind the pot's rim. */
+    transform-origin: 42px 85px;
+    --demo-swing: 2.5deg;
+    --demo-time: 2.9s;
+  }
+  /* Office Lunch Crew: heads nod at the neck, hands dip into the bowls at the wrist */
+  .demo-scene .demo-lunch-cap-head {
+    animation-name: demo-nod;
+    transform-origin: 96px 120px;
+    --demo-swing: 3deg;
+    --demo-time: 1.8s;
+  }
+  .demo-scene .demo-lunch-glasses-head {
+    animation-name: demo-nod;
+    transform-origin: 255px 118px;
+    --demo-swing: -3deg;
+    --demo-time: 2.2s;
+  }
+  .demo-scene .demo-chopsticks-left {
+    animation-name: demo-nod;
+    transform-origin: 56px 166px;
+    --demo-swing: -5deg;
+    --demo-time: 1.8s;
+  }
+  .demo-scene .demo-chopsticks-right {
+    animation-name: demo-nod;
+    transform-origin: 208px 168px;
+    --demo-swing: 5deg;
+    --demo-time: 2.2s;
+  }
+  /* Sparks (Apartment 4B, Office Lunch Crew) */
+  .demo-scene .demo-spark {
+    animation-name: demo-pulse;
+    transform-box: fill-box;
+    transform-origin: center;
+    --demo-time: 1.6s;
+  }
+}
+@keyframes demo-sway {
+  25% { rotate: var(--demo-swing); }
+  75% { rotate: calc(-1 * var(--demo-swing)); }
+}
+@keyframes demo-nod {
+  50% { rotate: var(--demo-swing); }
+}
+@keyframes demo-glide {
+  50% { translate: var(--demo-shift) 0; }
+}
+@keyframes demo-drift {
+  50% { translate: 1.5px 2.5px; }
+}
+@keyframes demo-pulse {
+  50% { scale: 1.15; opacity: 0.6; }
+}
+
 @keyframes reveal-rise {
   from { opacity: 0; translate: 0 8px; }
 }
