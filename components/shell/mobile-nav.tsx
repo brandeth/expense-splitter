@@ -10,7 +10,7 @@ import { Brand } from "./brand";
  * Top bar for small screens. The menu button opens the sidebar contents in a
  * drawer, which closes when a link inside it is followed.
  */
-export function MobileNav({ children }: { children: React.ReactNode }) {
+export function MobileNav({ brandHref = "/groups", children }: { brandHref?: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -18,7 +18,7 @@ export function MobileNav({ children }: { children: React.ReactNode }) {
       <IconButton label="Open navigation" aria-expanded={open} onClick={() => setOpen(true)}>
         <Menu aria-hidden="true" className="size-5!" />
       </IconButton>
-      <Brand href="/groups" />
+      <Brand href={brandHref} />
 
       <Dialog
         open={open}

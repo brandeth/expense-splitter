@@ -199,6 +199,7 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
   - [ ] Optimistic updates (re-measure on the host first: locally the save already confirms in about 0.6 s)
 - [x] Error states: specific messages, never raw errors, no lost form data (dropped requests keep the form and say so; error and not-found pages inside the app)
 - [x] Deployment guide: hosted Supabase, migrations, auth settings, Vercel and Turnstile, step by step ([`docs/deployment.md`](docs/deployment.md))
+- [x] Read-only preview at `/demo`: the sample groups with no sign-in or bot check, prerendered, for the Frontend Mentor screenshot and for sharing (changes lead to the full demo at `/guest`)
 - [ ] Production deploy with environment variables set, tested in incognito
 - [ ] Lighthouse scores of at least 85 for Performance and 90 for Accessibility and Best Practices, recorded in the README
 - [ ] Complete the README: design decisions, journey, AI reflection, self-assessment, screenshot
