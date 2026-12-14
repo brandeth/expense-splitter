@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Check } from "lucide-react";
-import { GuestButton } from "@/components/auth/guest-button";
 import { DinnerSplit } from "@/components/landing/dinner-split";
 import { DemoGroups } from "@/components/landing/demo-groups";
 import { Features } from "@/components/landing/features";
@@ -142,7 +141,14 @@ export default function Home() {
                 Track shared costs in any currency, see who owes what, and settle up in the fewest payments.
               </p>
               <div className="hero-fade mt-8 flex flex-col gap-3 [--hero-delay:120ms] sm:flex-row md:justify-center lg:justify-start">
-                <GuestButton size="lg" className="w-full sm:w-auto" />
+                <Link
+                  href="/guest"
+                  prefetch={false}
+                  rel="nofollow"
+                  className={buttonStyles({ size: "lg", className: "w-full sm:w-auto" })}
+                >
+                  Try as Guest
+                </Link>
                 <Link href="/sign-up" className={buttonStyles({ variant: "secondary", size: "lg" })}>
                   Sign Up
                 </Link>
@@ -320,7 +326,14 @@ export default function Home() {
                   Try anything in the demo; it resets after a day.
                 </p>
                 <div className="mt-6 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-                  <GuestButton size="lg" className="w-full sm:w-auto" />
+                  <Link
+                    href="/guest"
+                    prefetch={false}
+                    rel="nofollow"
+                    className={buttonStyles({ size: "lg", className: "w-full sm:w-auto" })}
+                  >
+                    Try as Guest
+                  </Link>
                   <Link href="/sign-up" className={buttonStyles({ variant: "secondary", size: "lg" })}>
                     Sign Up
                   </Link>
