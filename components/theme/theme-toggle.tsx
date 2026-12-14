@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import { Monitor, Moon, Sun, type LucideIcon } from "lucide-react";
 import { THEME_STORAGE_KEY, type ThemePreference } from "@/lib/theme";
 import { cn } from "@/lib/cn";
@@ -33,7 +34,15 @@ export function subscribeToTheme(onChange: () => void) {
   };
 }
 
-/** Saves the choice ("system" clears it) and applies it to <html>. */
+/**
+ * Saves the choice ("system" clears it) and applies it to <html>.
+ *
+ * The switch runs inside a view transition, so the old theme crossfades into
+ * the new one as a whole (SVG gradients and `light-dark()` colors included,
+ * which a CSS color transition can't animate). Without support, with reduced
+ * motion, or in a hidden tab it simply switches. An OS theme change never
+ * comes through here, so only a click on our controls animates.
+ */
 export function applyPreference(preference: ThemePreference) {
   const root = document.documentElement;
   try {
@@ -42,9 +51,18 @@ export function applyPreference(preference: ThemePreference) {
   } catch {
     // Storage can be unavailable (private mode); the choice still applies for this page.
   }
-  if (preference === "system") delete root.dataset.theme;
-  else root.dataset.theme = preference;
-  window.dispatchEvent(new Event(THEME_EVENT));
+  const apply = () => {
+    if (preference === "system") delete root.dataset.theme;
+    else root.dataset.theme = preference;
+    // Re-render the controls now, so the new snapshot shows their new state.
+    flushSync(() => window.dispatchEvent(new Event(THEME_EVENT)));
+  };
+  const animate =
+    typeof document.startViewTransition === "function" &&
+    document.visibilityState === "visible" &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (animate) document.startViewTransition(apply);
+  else apply();
 }
 
 /** Segmented System / Light / Dark control built on native radio inputs. */
