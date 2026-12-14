@@ -1,5 +1,5 @@
 import type { Locator, Page } from "playwright";
-import type { OverlayApi } from "./overlay.ts";
+import type { EndCard, OverlayApi } from "./overlay.ts";
 
 /**
  * Human pacing for a recorded walkthrough. Every action moves the visible
@@ -12,6 +12,8 @@ import type { OverlayApi } from "./overlay.ts";
 export type DirectorOptions = {
   baseUrl: string;
   speed?: number;
+  /** The address shown on the end card. */
+  link?: string;
 };
 
 type Point = { x: number; y: number };
@@ -26,7 +28,7 @@ const TIMING = {
   /** After arriving, before pressing. */
   hover: 220,
   /** Between keystrokes. */
-  keystroke: 75,
+  keystroke: 60,
   /** After a click, a short settle. */
   afterClick: 450,
   /** A caption's reading time per word, with a floor. */
@@ -42,6 +44,7 @@ const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2
 
 export class Director {
   readonly page: Page;
+  readonly link: string;
   private readonly baseUrl: string;
   private readonly speed: number;
   private cursor: Point;
@@ -50,6 +53,7 @@ export class Director {
     this.page = page;
     this.baseUrl = options.baseUrl.replace(/\/$/, "");
     this.speed = options.speed ?? 1;
+    this.link = options.link ?? "";
     const viewport = page.viewportSize() ?? { width: 1280, height: 720 };
     this.cursor = { x: viewport.width * 0.62, y: viewport.height * 0.58 };
   }
@@ -85,6 +89,44 @@ export class Director {
   async hideCaption() {
     await this.page.evaluate(() => (window.__demo as OverlayApi | undefined)?.caption(null));
     await this.pause(300);
+  }
+
+  /** Fades in the closing card over the page and holds it. */
+  async endCard(card: EndCard, hold = 4200) {
+    // Recorded on its own, the take starts on a blank page with no overlay: open the app under the card.
+    if (!(await this.page.evaluate(() => Boolean(window.__demo)))) await this.goto("/");
+    await this.page.evaluate((value) => window.__demo?.endCard(value), card);
+    await this.pause(hold);
+  }
+
+  /**
+   * Makes sure a group's page is open. In a full run the earlier scenes have
+   * usually got there already; a scene recorded on its own gets there here.
+   */
+  async ensureGroup(name: string) {
+    if ((await this.page.title()).startsWith(`${name} - `)) return;
+    if (!/\/groups/.test(this.page.url())) await this.goto("/groups");
+    const link = this.groupLink(name);
+    const href = await link.getAttribute("href");
+    if (!href) throw new Error(`No link to the group "${name}"`);
+    await this.goto(href);
+  }
+
+  /** A group's link in the sidebar; its name also carries the balance, so match the start. */
+  private groupLink(name: string) {
+    return this.page
+      .getByRole("navigation")
+      .getByRole("link", { name: new RegExp(`^${escapeRegExp(name)}`) })
+      .first();
+  }
+
+  /** Opens a group from the sidebar on camera. */
+  async openGroup(name: string) {
+    const link = this.groupLink(name);
+    await this.click(link, { settle: 200 });
+    await this.page.waitForFunction((title) => document.title.startsWith(`${title} - `), name);
+    await this.page.waitForLoadState("networkidle");
+    await this.pause(400);
   }
 
   /** Glides the cursor to a point along an eased, slightly curved path. */

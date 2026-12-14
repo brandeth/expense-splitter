@@ -222,6 +222,24 @@ Open [http://localhost:3000](http://localhost:3000) and click **Try as Guest**, 
 | `npm run db:reset` | Rebuild the local database from the migrations and `supabase/seed.sql` |
 | `npm run db:test` | Run the database tests (Row Level Security, constraints) |
 | `npm run db:types` | Regenerate `lib/supabase/database.types.ts` from the local schema |
+| `npm run demo:record` | Record the product walkthrough video (see below) |
+| `npm run demo:thumbnail` | Render the video's 1920×1080 thumbnail |
+
+### Recording the demo video
+
+`npm run demo:record` drives the app with Playwright through a scripted walkthrough and saves a 1920×1080 H.264 MP4 in `demo/output/` (gitignored), ready for LinkedIn or a README. It needs ffmpeg on the PATH and the production build on port 3001 against the local stack:
+
+```bash
+npm run db:start
+npm run build && npm run start -- -p 3001
+npm run demo:record                          # the full take, about 90 seconds
+npm run demo:record -- --scene settle-up     # one scene (comma-separate several)
+npm run demo:record -- --speed 3             # a quick check of the timing
+npm run demo:record -- --link your.app.url   # the address on the end card
+npm run demo:thumbnail                       # demo/output/thumbnail.png (--theme light for a light one)
+```
+
+The take is 1440×810 CSS pixels at 4/3 scale, in dark mode. Frames come from Chrome's DevTools screencast as high-quality JPEGs and ffmpeg encodes them, because Playwright's built-in recorder compresses small text into a blur. A visible cursor, click ripples and large captions (videos in a feed autoplay muted) are drawn by an overlay that exists only in the recording browser. Scenes live in `demo/scenes/`: landing, the Trip to Japan group, adding a yen expense split by shares, filters, a partial payment and "All settled up!", the theme switch, and an end card. The thumbnail is laid out on the landing page itself, so it uses the real fonts and tokens, beside a fresh screenshot of the Trip to Japan group page.
 
 ### Environment variables
 
@@ -247,6 +265,7 @@ expense-splitter/
 ├── app/                  # Next.js App Router (routes, global styles, tokens)
 ├── components/           # UI primitives, app shell, dashboards, group forms, auth forms, theme toggle
 ├── data/                 # Sample groups for the guest experience
+├── demo/                 # Playwright script that records the walkthrough video
 ├── lib/                  # Money engine, domain and dashboard logic, data access (lib/data), Supabase clients, auth actions
 ├── supabase/             # Local stack config, migrations, seed and database tests
 ├── proxy.ts              # Session refresh and route protection
