@@ -1,18 +1,10 @@
 "use client";
 
-import { IBM_Plex_Mono, Manrope } from "next/font/google";
 import { LoadError } from "@/components/shell/load-error";
 import { StandaloneStatus } from "@/components/shell/status-message";
 import { themeInitScript } from "@/lib/theme";
+import { ibmPlexMono, manrope } from "./fonts";
 import "./globals.css";
-
-const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope", display: "swap" });
-const ibmPlexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-ibm-plex-mono",
-  display: "swap",
-});
 
 /**
  * The root layout itself failed, so this replaces the whole document: it brings its own <html>,
