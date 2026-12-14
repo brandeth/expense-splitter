@@ -484,6 +484,43 @@
 .theme-show-dark {
   display: none;
 }
+
+/*
+  Theme switches (applyPreference in components/theme/theme-toggle.tsx) run in a
+  view transition: the page crossfades, and the header switch's icon turns away
+  as the other turns in. Clicks pass through the overlay to the live page.
+*/
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 300ms;
+  animation-timing-function: ease-out;
+}
+.theme-switch-icon {
+  view-transition-name: theme-switch-icon;
+}
+::view-transition-old(theme-switch-icon) {
+  animation: theme-icon-out 300ms ease-in both;
+}
+::view-transition-new(theme-switch-icon) {
+  animation: theme-icon-in 300ms ease-out both;
+}
+@keyframes theme-icon-out {
+  to {
+    opacity: 0;
+    rotate: -90deg;
+    scale: 0.5;
+  }
+}
+@keyframes theme-icon-in {
+  from {
+    opacity: 0;
+    rotate: 90deg;
+    scale: 0.5;
+  }
+}
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .theme-show-dark {
     display: block;

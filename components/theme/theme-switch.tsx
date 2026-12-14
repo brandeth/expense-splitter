@@ -29,7 +29,9 @@ function subscribe(onChange: () => void) {
  * Dark control (`ThemeToggle`) is the way back to following the OS.
  *
  * The icon is picked by CSS (`theme-show-*` in app/globals.css), so the right
- * one paints before hydration; the label follows once the script runs.
+ * one paints before hydration; the label follows once the script runs. Its
+ * wrapper is a named view-transition part (`.theme-switch-icon`), so during
+ * the theme crossfade the old icon turns away and the new one turns in.
  */
 export function ThemeSwitch({ className }: { className?: string }) {
   const dark = useSyncExternalStore(subscribe, isDark, () => false);
@@ -40,8 +42,10 @@ export function ThemeSwitch({ className }: { className?: string }) {
       onClick={() => applyPreference(isDark() ? "light" : "dark")}
       className={className}
     >
-      <Moon aria-hidden="true" className="theme-show-light" />
-      <Sun aria-hidden="true" className="theme-show-dark" />
+      <span className="theme-switch-icon inline-flex">
+        <Moon aria-hidden="true" className="theme-show-light" />
+        <Sun aria-hidden="true" className="theme-show-dark" />
+      </span>
     </IconButton>
   );
 }
