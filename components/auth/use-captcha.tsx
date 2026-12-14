@@ -67,6 +67,8 @@ export function useCaptcha({ resetKey, autoSubmit = false }: { resetKey?: unknow
   const queued = useRef(false);
   const [waiting, setWaiting] = useState(false);
   const [failed, setFailed] = useState(false);
+  /** Cloudflare wants a click: only then does the widget take up room. */
+  const [interactive, setInteractive] = useState(false);
   const started = useRef(false);
   const mounted = useRef(false);
 
@@ -85,6 +87,8 @@ export function useCaptcha({ resetKey, autoSubmit = false }: { resetKey?: unknow
           appearance: "interaction-only",
           "response-field": false,
           "refresh-expired": "auto",
+          "before-interactive-callback": () => setInteractive(true),
+          "after-interactive-callback": () => setInteractive(false),
           callback: (token: string) => {
             if (input.current) input.current.value = token;
             setFailed(false);
@@ -161,7 +165,17 @@ export function useCaptcha({ resetKey, autoSubmit = false }: { resetKey?: unknow
   const field = TURNSTILE_SITE_KEY ? (
     <>
       <input ref={input} type="hidden" name={CAPTCHA_FIELD} defaultValue="" />
-      <div ref={container} className="empty:hidden" />
+      {/*
+        Out of the layout until Cloudflare asks for a click: Turnstile adds an
+        invisible element as soon as it starts, which would otherwise count as a
+        flex item and move the button by the form's gap.
+      */}
+      <div className={interactive ? "grid gap-2" : "absolute size-0 overflow-hidden"}>
+        {interactive && (
+          <p className="text-sm text-text-secondary">Quick check: tick the box to show you&apos;re not a bot.</p>
+        )}
+        <div ref={container} />
+      </div>
       {failed && (
         <p role="alert" className="flex items-start gap-2 text-sm text-error">
           <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
