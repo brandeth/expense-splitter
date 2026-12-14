@@ -172,7 +172,12 @@ _To be documented._
 
 <!-- Pick 1-2: interactive data visualization, debt simplification, smart expense suggestions, receipt scanning with AI. -->
 
-_Not chosen yet._
+Two, planned in Phase 12 of [ROADMAP.md](ROADMAP.md):
+
+1. **Debt simplification.** Settle-up suggestions already pair whoever owes most with whoever is owed most, which is close to minimal but not always minimal. The plan finds the most groups of people whose balances cancel out and settles each group on its own, which gives the fewest payments, and shows the debts before and after simplifying. It comes first because it builds on what's there and makes the app's "fewest payments" wording true.
+2. **Interactive spending charts:** spending over time, by category, by member and balance history, following the Activity filters.
+
+Approach and lessons will be added as they're built.
 
 ---
 

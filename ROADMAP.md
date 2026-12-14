@@ -23,7 +23,8 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 | 9 | Guest mode and landing page | In progress (Turnstile is built; switching it on needs the hosted keys) |
 | 10 | Quality pass and launch | In progress |
 | 11 | Stretch features | Not started |
-| 12 | Differentiators | Not started |
+| 12 | Differentiators: debt simplification and spending charts | Not started |
+| 13 | Extra ideas: Wrapped-style summary and installable app | Not started |
 
 ---
 
@@ -34,7 +35,7 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 - [x] Choose the path: full-stack (`spec/technical-requirements.md`)
 - [x] Choose the database and auth provider: Supabase
 - [x] Choose the currency API: Frankfurter v2 (no key needed)
-- [ ] Choose 1-2 differentiators (`spec/differentiators.md`). This can wait until Phase 12, but knowing early helps the data model.
+- [x] Choose 1-2 differentiators (`spec/differentiators.md`): debt simplification and interactive spending charts (Phase 12)
 - [x] Choose the rounding rule for leftover cents: largest remainder, ties in member order
 - [x] Add a root `.env.example` and a `!.env.example` exception in `.gitignore`
 - [x] Add a test runner (Vitest) and a `test` script
@@ -215,8 +216,53 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 
 ## Phase 12: Differentiators
 
-**Spec:** `spec/differentiators.md`. Pick 1-2 in Phase 0 or here.
+**Spec:** `spec/differentiators.md` (1 and 2). Chosen: debt simplification first, then interactive charts. Debt simplification builds on the settle-up suggestions that already exist, and it makes the "fewest payments" wording on the landing page, the highlights and the group's Settle up card true; the charts grow out of the category breakdown. Not chosen: smart suggestions and receipt scanning (differentiators 3 and 4).
 
-- [ ] Differentiator 1: _TBD_
-- [ ] Differentiator 2 (optional): _TBD_
-- [ ] Document the choice, approach and lessons in the README
+### 12a. Debt simplification
+
+Today `suggestSettlements` pairs whoever owes most with whoever is owed most. That never needs more payments than the people involved minus one, but it isn't always the minimum: when the balances split into smaller groups that each sum to zero, settling each group on its own saves a payment per group.
+
+- [ ] **Design check-in first:** how to show the before/after (direct debts vs. simplified payments: two lists, a count like "6 payments → 3", or a small graph), where it lives (the Settle up card, a "How is this worked out?" disclosure, or its own view), and how it reads on a phone and to a screen reader
+- [ ] Optimal algorithm in `lib/domain/` (pure, tested): find the most subsets of non-zero balances that each sum to zero (bitmask dynamic programming over subsets), then settle each subset with the greedy pairing, so the payment count is the people involved minus the number of subsets. Exact up to 20 members with a non-zero balance; above that, fall back to today's greedy result (groups allow 100 members)
+- [ ] Tests: every sample group, the spec's chain (Alice owes Bob $10, Bob owes Carol $10 → one payment), circular debts, already-settled members, one-minor-unit residuals (`isSettled`), a 20-member case under a time budget, and a property check that after all suggested payments every balance is zero
+- [ ] "Before" is `computeDirectDebts` (the debts as the expenses created them); "after" is the simplified list. Show both, and how many payments it saves
+- [ ] Switch the Settle up card and the overview nudges to the new suggestions; `validateSettlement` and recording a payment don't change
+- [ ] Keep or soften the "fewest payments" wording to match what ships
+- [ ] README: the algorithm, why it was chosen over pure greedy, its limits, and what was learned
+
+**Done when:** every sample group gets the fewest possible payments, a group whose balances split into zero-sum subsets saves a payment compared with greedy, all balances reach zero after the suggestions, and the before/after is clear on a phone and with a screen reader.
+
+### 12b. Interactive spending charts
+
+- [ ] **Design check-in first:** which charts (spending over time by week or month, category breakdown, who paid for what, balance history), where they live (the group page, an Insights tab or its own page), and the library (Recharts, visx or hand-drawn SVG), weighing bundle size against the performance targets
+- [ ] Read models in `lib/domain/` (pure, tested): spending per week or month, per category, per member, and each member's balance over time, in the group currency with stored rates
+- [ ] Charts follow the Activity filters, like the category breakdown does
+- [ ] Colors from the tokens only (category colors or member `avatarColor`), legible in both themes, never color alone
+- [ ] Tooltips that work with hover, touch and keyboard; every chart has a text or table alternative for screen readers
+- [ ] Responsive: readable at 320px, no sideways scrolling, touch-friendly
+- [ ] Export a chart as an image (optional in the spec)
+- [ ] README: the chart choices, the library decision and what was learned
+
+**Done when:** Trip to Japan's charts match its figures and follow the filters, they read well in both themes from phone to desktop, and axe reports no issues.
+
+## Phase 13: Extra ideas
+
+**Source:** the challenge's "Ideas to test yourself" that no spec file covers. (Recurring expenses are in Phase 11; charts, debt simplification and AI are differentiators.)
+
+### 13a. Wrapped-style spending summary
+
+- [ ] **Design check-in first:** the period (a whole trip, a month or any date range), the cards (total spent, top category, biggest expense, who paid most, busiest day, payments made) and how sharing works. A share link would let people outside the group see its figures: decide between a downloadable image only and a public link (which needs a new, revocable share token and its own RLS policy)
+- [ ] Read model in `lib/domain/` (pure, tested), reusing the filters' date ranges and the dashboard read models
+- [ ] The summary view, with motion that respects reduced motion and stays inside the WCAG 2.2.2 time limit
+- [ ] A share image (`next/og`), read the bundled docs first
+- [ ] README: the design and what's shared
+
+### 13b. Installable, offline-capable app
+
+- [ ] **Decide the offline scope first:** read-only (the app shell and the groups you last opened) or also adding expenses offline (a queue that syncs later, with conflicts and rates to handle)
+- [ ] Web app manifest (`app/manifest.ts`) with name, theme colors from the tokens, and icons from the existing logo; read the bundled Next.js PWA guide first
+- [ ] Service worker: cache the shell and static assets; never cache another person's data after sign-out
+- [ ] An offline state that says what works and what doesn't
+- [ ] Check installing on Android and desktop Chrome and adding to the iOS home screen, and that Lighthouse still meets its targets
+
+**Done when:** the app installs, opens offline in the agreed scope, and says clearly when something needs a connection.
