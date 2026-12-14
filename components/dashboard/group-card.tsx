@@ -7,7 +7,7 @@ import { activeMembers, type GroupCardData } from "@/lib/domain/dashboard";
 import { isSettled } from "@/lib/domain/balances";
 
 /** A group at a glance: who's in it, what it has cost, and where you stand. */
-export function GroupCard({ data }: { data: GroupCardData }) {
+export function GroupCard({ data, href }: { data: GroupCardData; href: string }) {
   const { group, totalSpent, expenseCount, yourBalance } = data;
   const members = activeMembers(group);
   const shown = members.slice(0, 5);
@@ -15,7 +15,7 @@ export function GroupCard({ data }: { data: GroupCardData }) {
 
   return (
     <Link
-      href={`/groups/${group.id}`}
+      href={href}
       className="flex h-full flex-col rounded-lg border border-border bg-surface p-4 transition-colors hover:border-text-tertiary"
     >
       <div className="flex items-start justify-between gap-3">

@@ -13,7 +13,7 @@ import { Brand } from "./brand";
 import { NavLink, navLinkStyles } from "./nav-link";
 import { UserMenu } from "./user-menu";
 
-type NavGroup = {
+export type NavGroup = {
   id: string;
   name: string;
   currency: string;
@@ -29,24 +29,50 @@ type NavGroup = {
  */
 export function SidebarContent({ navId }: { navId: string }) {
   return (
+    <SidebarFrame
+      navId={navId}
+      brandHref="/groups"
+      groups={
+        <Suspense fallback={<GroupLinksSkeleton />}>
+          <GroupNav />
+        </Suspense>
+      }
+      account={
+        <Suspense fallback={<Skeleton className="h-10 w-full" />}>
+          <UserMenu id={`${navId}-account`} />
+        </Suspense>
+      }
+    />
+  );
+}
+
+/** The sidebar's layout, shared with the read-only preview's sidebar. */
+export function SidebarFrame({
+  navId,
+  brandHref,
+  groups,
+  account,
+}: {
+  navId: string;
+  brandHref: string;
+  groups: React.ReactNode;
+  account: React.ReactNode;
+}) {
+  return (
     <div className="flex h-full flex-col">
       <div className="px-4 pt-5 pb-4">
-        <Brand href="/groups" />
+        <Brand href={brandHref} />
       </div>
 
       <nav aria-labelledby={navId} className="flex-1 overflow-y-auto px-2 pb-4">
         <h2 id={navId} className="px-3 pt-2 pb-2 text-xs font-semibold tracking-wider text-text-tertiary uppercase">
           Groups
         </h2>
-        <Suspense fallback={<GroupLinksSkeleton />}>
-          <GroupNav />
-        </Suspense>
+        {groups}
       </nav>
 
       <div className="flex flex-col gap-4 border-t border-border-subtle px-4 py-4">
-        <Suspense fallback={<Skeleton className="h-10 w-full" />}>
-          <UserMenu id={`${navId}-account`} />
-        </Suspense>
+        {account}
         <ThemeToggle />
       </div>
     </div>
@@ -61,35 +87,47 @@ async function GroupNav() {
     currency: group.currency,
     balance: groupCard(group, user.id).yourBalance,
   }));
-  return (
-    // NavLink reads the pathname, which suspends for routes not known at build time.
-    <Suspense fallback={<GroupLinks groups={list} Item={PlainLink} />}>
-      <GroupLinks groups={list} Item={NavLink} />
-    </Suspense>
-  );
+  return <GroupNavList groups={list} overviewHref="/groups" groupHref={(id) => `/groups/${id}`} newGroupHref="/groups/new" />;
 }
 
 type LinkItem = (props: { href: string; exact?: boolean; children: React.ReactNode }) => React.ReactNode;
 
-function GroupLinks({ groups, Item }: { groups: NavGroup[]; Item: LinkItem }) {
+type GroupLinksProps = {
+  groups: NavGroup[];
+  overviewHref: string;
+  groupHref: (groupId: string) => string;
+  newGroupHref: string;
+};
+
+/** Overview, each group with your balance, and New group. */
+export function GroupNavList(props: GroupLinksProps) {
+  return (
+    // NavLink reads the pathname, which suspends for routes not known at build time.
+    <Suspense fallback={<GroupLinks {...props} Item={PlainLink} />}>
+      <GroupLinks {...props} Item={NavLink} />
+    </Suspense>
+  );
+}
+
+function GroupLinks({ groups, overviewHref, groupHref, newGroupHref, Item }: GroupLinksProps & { Item: LinkItem }) {
   return (
     <ul className="flex flex-col gap-0.5">
       <li>
-        <Item href="/groups" exact>
+        <Item href={overviewHref} exact>
           <LayoutGrid aria-hidden="true" className="size-4 shrink-0 text-text-tertiary" />
           Overview
         </Item>
       </li>
       {groups.map((group) => (
         <li key={group.id}>
-          <Item href={`/groups/${group.id}`}>
+          <Item href={groupHref(group.id)}>
             <span className="min-w-0 flex-1 truncate">{group.name}</span>
             <NavBalance group={group} />
           </Item>
         </li>
       ))}
       <li>
-        <Item href="/groups/new" exact>
+        <Item href={newGroupHref} exact>
           <Plus aria-hidden="true" className="size-4 shrink-0 text-text-tertiary" />
           New group
         </Item>

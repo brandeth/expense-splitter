@@ -30,10 +30,13 @@ function counterpart(suggestion: Suggestion): Member {
 export function SuggestionList({
   suggestions,
   showGroup = false,
+  groupHref = (id) => `/groups/${id}`,
   action,
 }: {
   suggestions: Suggestion[];
   showGroup?: boolean;
+  /** The group's page, for the arrow link shown with `showGroup`. */
+  groupHref?: (groupId: string) => string;
   /** A control at the end of each row (the group page's "Record"). */
   action?: (suggestion: Suggestion) => React.ReactNode;
 }) {
@@ -80,7 +83,7 @@ export function SuggestionList({
             </div>
             {showGroup && (
               <Link
-                href={`/groups/${suggestion.group.id}#settle-up`}
+                href={`${groupHref(suggestion.group.id)}#settle-up`}
                 className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-text-secondary hover:bg-bg-tertiary hover:text-text-primary pointer-coarse:size-11"
                 aria-label={`Open ${suggestion.group.name}`}
                 title={`Open ${suggestion.group.name}`}

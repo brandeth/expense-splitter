@@ -10,22 +10,51 @@ import { SidebarContent } from "./sidebar";
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
+    <AppFrame
+      brandHref="/groups"
+      sidebar={(navId) => <SidebarContent navId={navId} />}
+      after={
+        <Suspense fallback={null}>
+          <GuestNudge />
+        </Suspense>
+      }
+    >
+      {children}
+    </AppFrame>
+  );
+}
+
+/** The frame itself, shared with the read-only preview (/demo). */
+export function AppFrame({
+  brandHref,
+  sidebar,
+  banner,
+  after,
+  children,
+}: {
+  brandHref: string;
+  /** The sidebar's contents, rendered twice: in the desktop sidebar and the mobile drawer. */
+  sidebar: (navId: string) => React.ReactNode;
+  /** A line across the top of the content. */
+  banner?: React.ReactNode;
+  /** Anything after the content, outside <main>. */
+  after?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
     <div className="lg:flex">
       <aside className="sticky top-0 hidden h-dvh w-sidebar shrink-0 border-r border-border-subtle bg-bg-secondary lg:block">
-        <SidebarContent navId="sidebar-groups-heading" />
+        {sidebar("sidebar-groups-heading")}
       </aside>
 
-      <MobileNav>
-        <SidebarContent navId="drawer-groups-heading" />
-      </MobileNav>
+      <MobileNav brandHref={brandHref}>{sidebar("drawer-groups-heading")}</MobileNav>
 
       <main id="main" tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">
+        {banner}
         <div className="mx-auto w-full max-w-page px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</div>
       </main>
 
-      <Suspense fallback={null}>
-        <GuestNudge />
-      </Suspense>
+      {after}
     </div>
   );
 }
