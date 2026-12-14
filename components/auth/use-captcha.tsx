@@ -38,21 +38,19 @@ function loadTurnstile(): Promise<TurnstileApi> {
   return scriptPromise;
 }
 
-/** Waits for an idle moment so the check never competes with the first paint. */
-function whenIdle(run: () => void): () => void {
-  if ("requestIdleCallback" in window) {
-    const id = window.requestIdleCallback(run, { timeout: 1500 });
-    return () => window.cancelIdleCallback(id);
-  }
-  const id = setTimeout(run, 200);
-  return () => clearTimeout(id);
-}
+/** Signs that someone is about to use the form: the check starts on the first. */
+const INTENT_EVENTS = ["pointerenter", "focusin", "touchstart"] as const;
 
 /**
  * Turnstile for a form that signs someone in, up or out of a reset email.
  * Most visitors never see it (Managed mode, shown only when Cloudflare needs a
  * click). The token posts as `captchaToken`; submitting before it's ready
  * waits for it and then submits. Without a site key it does nothing.
+ *
+ * Cloudflare's script loads only once someone heads for the form (pointer over
+ * it, focus inside it, a touch, or a submit), never on page load: a visitor
+ * who only reads the landing page downloads no third-party script, gets no
+ * third-party cookies, and the console stays free of Turnstile's own logs.
  *
  * Tokens are single use: pass the action's result as `resetKey` so a new one
  * is fetched after every submit. `autoSubmit` posts the form once on load (the
@@ -69,56 +67,66 @@ export function useCaptcha({ resetKey, autoSubmit = false }: { resetKey?: unknow
   const queued = useRef(false);
   const [waiting, setWaiting] = useState(false);
   const [failed, setFailed] = useState(false);
+  const started = useRef(false);
+  const mounted = useRef(false);
+
+  /** Loads Turnstile and renders the widget, once; safe to call on every intent event. */
+  const start = useCallback(() => {
+    if (!TURNSTILE_SITE_KEY || started.current) return;
+    started.current = true;
+    loadTurnstile()
+      .then((turnstile) => {
+        if (!mounted.current || !container.current) return;
+        const theme = document.documentElement.dataset.theme;
+        widgetId.current = turnstile.render(container.current, {
+          sitekey: TURNSTILE_SITE_KEY,
+          theme: theme === "dark" || theme === "light" ? theme : "auto",
+          size: "flexible",
+          appearance: "interaction-only",
+          "response-field": false,
+          "refresh-expired": "auto",
+          callback: (token: string) => {
+            if (input.current) input.current.value = token;
+            setFailed(false);
+            if (queued.current) {
+              queued.current = false;
+              setWaiting(false);
+              formRef.current?.requestSubmit();
+            }
+          },
+          "expired-callback": () => {
+            if (input.current) input.current.value = "";
+          },
+          "error-callback": () => {
+            if (input.current) input.current.value = "";
+            queued.current = false;
+            setWaiting(false);
+            setFailed(true);
+          },
+        });
+      })
+      .catch(() => {
+        if (!mounted.current) return;
+        started.current = false;
+        queued.current = false;
+        setWaiting(false);
+        setFailed(true);
+      });
+  }, []);
 
   useEffect(() => {
     if (!TURNSTILE_SITE_KEY) return;
-    let cancelled = false;
-    const cancelIdle = whenIdle(() => {
-      loadTurnstile()
-        .then((turnstile) => {
-          if (cancelled || !container.current) return;
-          const theme = document.documentElement.dataset.theme;
-          widgetId.current = turnstile.render(container.current, {
-            sitekey: TURNSTILE_SITE_KEY,
-            theme: theme === "dark" || theme === "light" ? theme : "auto",
-            size: "flexible",
-            appearance: "interaction-only",
-            "response-field": false,
-            "refresh-expired": "auto",
-            callback: (token: string) => {
-              if (input.current) input.current.value = token;
-              setFailed(false);
-              if (queued.current) {
-                queued.current = false;
-                setWaiting(false);
-                formRef.current?.requestSubmit();
-              }
-            },
-            "expired-callback": () => {
-              if (input.current) input.current.value = "";
-            },
-            "error-callback": () => {
-              if (input.current) input.current.value = "";
-              queued.current = false;
-              setWaiting(false);
-              setFailed(true);
-            },
-          });
-        })
-        .catch(() => {
-          if (cancelled) return;
-          queued.current = false;
-          setWaiting(false);
-          setFailed(true);
-        });
-    });
+    mounted.current = true;
+    const form = formRef.current;
+    for (const type of INTENT_EVENTS) form?.addEventListener(type, start, { passive: true });
     return () => {
-      cancelled = true;
-      cancelIdle();
+      mounted.current = false;
+      for (const type of INTENT_EVENTS) form?.removeEventListener(type, start);
       if (widgetId.current) window.turnstile?.remove(widgetId.current);
       widgetId.current = undefined;
+      started.current = false;
     };
-  }, []);
+  }, [start]);
 
   // A token is spent by the submit that carried it: fetch a fresh one.
   useEffect(() => {
@@ -146,6 +154,8 @@ export function useCaptcha({ resetKey, autoSubmit = false }: { resetKey?: unknow
     if (failed) return;
     queued.current = true;
     setWaiting(true);
+    // A submit with no intent event first (the /guest link's auto-submit, a keyboard Enter).
+    start();
   }
 
   const field = TURNSTILE_SITE_KEY ? (

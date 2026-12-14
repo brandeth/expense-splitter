@@ -117,6 +117,35 @@
     background-color: rgb(0 0 0 / 0.55);
   }
 
+  /*
+    Anything clickable shows a pointer. Tailwind's preflight leaves buttons on
+    the default arrow, so without this only links did. :where() keeps the
+    specificity at zero, so a utility such as cursor-grab still wins.
+  */
+  :where(
+      button,
+      select,
+      summary,
+      [role="button"],
+      [role="tab"],
+      [role="option"],
+      [role="menuitem"],
+      [role="switch"],
+      input:is([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"], [type="file"], [type="color"], [type="range"]),
+      label:has(input:is([type="checkbox"], [type="radio"])),
+      label[for]:has(+ input:is([type="checkbox"], [type="radio"]))
+    ),
+  ::file-selector-button,
+  ::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+  }
+
+  /* Disabled controls say so instead. */
+  :where(button, select, input, [role="button"]):is(:disabled, [aria-disabled="true"]),
+  :where(label:has(input:disabled)) {
+    cursor: not-allowed;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     ::before,
