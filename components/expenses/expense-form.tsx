@@ -413,7 +413,7 @@ export function ExpenseForm({
                   </div>
                 )}
 
-                {rateField && <div className="border-t border-border-subtle pt-4">{rateField}</div>}
+                {rateField}
               </div>
             </Card>
 

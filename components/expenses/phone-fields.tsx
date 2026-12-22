@@ -4,6 +4,7 @@ import { createElement, useId, useRef, type RefObject } from "react";
 import { Calendar, ChevronDown, ChevronRight, CircleX, NotebookPen, Plus, User } from "lucide-react";
 import { CategoryIcon, categoryIcon } from "@/components/dashboard/category-icon";
 import { Amount } from "@/components/ui/amount";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { CurrencyCode } from "@/components/ui/currency-code";
@@ -20,6 +21,7 @@ import {
   type SplitPreview,
 } from "@/lib/domain/expense-input";
 import type { SplitType } from "@/lib/domain/types";
+import { groupThousands } from "@/lib/money/amount-input";
 import { SUPPORTED_CURRENCIES } from "@/lib/money/currencies";
 import { currencySymbol } from "@/lib/money/format";
 import {
@@ -106,7 +108,7 @@ export function PhoneFields({
     <>
       <AmountCard {...props} />
 
-      {props.rateField && <div className={cn(card, "p-4")}>{props.rateField}</div>}
+      {props.rateField}
 
       <div className={cn(card, "divide-y divide-border-subtle")}>
         <DescriptionRow value={props.description} onChange={props.onDescriptionChange} error={errors?.description} />
@@ -225,42 +227,43 @@ function AmountCard({
 }: PhoneFieldsProps) {
   const id = useId();
   const symbol = currencySymbol(currency);
-  // Long amounts step down a size instead of running under the currency.
-  const characters = symbol.length + Math.max(amount.length, 4);
-  const size = characters <= 7 ? "text-3xl" : characters <= 10 ? "text-2xl" : "text-xl";
+  // Long amounts shrink to fit instead of running under the currency. The mono font is
+  // 0.6em a character; one extra leaves room for the cursor.
+  const characters = symbol.length + Math.max(groupThousands(amount).length, 4) + 1;
+  const fontSize = `clamp(1.125rem, calc(100cqw / ${(characters * 0.6).toFixed(1)}), 1.875rem)`;
   const amountError = errors?.amount;
   const currencyError = errors?.currency;
   return (
     <div
       className={cn(
         "rounded-lg border bg-surface px-4 py-3 transition-colors focus-within:border-accent",
+        // Around the card, because the input has no edges of its own and a ring on it would cut through the symbol.
+        "has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-focus",
         amountError || currencyError ? "border-error" : "border-accent/40",
       )}
     >
       <div className="flex items-center gap-3">
-        <div className="min-w-0 flex-1">
+        <div className="@container min-w-0 flex-1">
           <label htmlFor={id} className="text-sm font-medium text-text-secondary">
             Amount
           </label>
-          <div className={cn("figures flex h-13 items-center font-bold", size)}>
+          <div className="figures flex h-13 items-center font-bold" style={{ fontSize }}>
             <span aria-hidden="true" className="text-text-secondary">
               {symbol}
             </span>
-            <input
+            <AmountInput
               id={id}
               name="amount"
-              inputMode="decimal"
               enterKeyHint="next"
-              autoComplete="off"
               required
               aria-required
               autoFocus={autoFocus}
               placeholder={currency === "JPY" ? "0" : "0.00"}
               value={amount}
-              onChange={(event) => onAmountChange(event.target.value)}
+              onValueChange={onAmountChange}
               aria-invalid={amountError ? true : undefined}
               aria-describedby={amountError ? `${id}-error` : `${id}-hint`}
-              className="h-full w-full min-w-0 rounded-sm bg-transparent placeholder:text-text-tertiary"
+              className="h-full w-full min-w-0 bg-transparent placeholder:text-text-tertiary focus-visible:outline-none"
             />
           </div>
         </div>
@@ -602,6 +605,7 @@ function SplitList({
                           value={values[member.id] ?? ""}
                           onChange={(value) => onValueChange(member.id, value)}
                           error={error}
+                          hideCurrency
                         />
                       </span>
                     )}

@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { AmountInput } from "@/components/ui/amount-input";
 import { SelectField } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 import { SUPPORTED_CURRENCIES } from "@/lib/money/currencies";
@@ -60,18 +61,16 @@ export function AmountField({
           >
             {symbol}
           </span>
-          <input
+          <AmountInput
             id={id}
             name="amount"
-            inputMode="decimal"
-            autoComplete="off"
             required
             aria-required
             autoFocus={autoFocus === true}
             data-autofocus={autoFocus === "dialog" ? true : undefined}
             placeholder={currency === "JPY" ? "0" : "0.00"}
             value={amount}
-            onChange={(event) => onAmountChange(event.target.value)}
+            onValueChange={onAmountChange}
             aria-invalid={amountError ? true : undefined}
             aria-describedby={amountError ? `${id}-error` : undefined}
             className={cn(
