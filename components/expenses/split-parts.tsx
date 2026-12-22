@@ -3,6 +3,7 @@
 import { useId } from "react";
 import { CircleAlert, Info } from "lucide-react";
 import { Amount } from "@/components/ui/amount";
+import { AmountInput } from "@/components/ui/amount-input";
 import { cn } from "@/lib/cn";
 import type { SplitPreview, ValueSplitType } from "@/lib/domain/expense-input";
 import { describeEqualSplit } from "@/lib/domain/splits";
@@ -60,6 +61,7 @@ export function ValueInput({
   value,
   onChange,
   error,
+  hideCurrency = false,
 }: {
   type: ValueSplitType;
   currency: string;
@@ -68,28 +70,28 @@ export function ValueInput({
   value: string;
   onChange: (value: string) => void;
   error?: string;
+  /** Leave out the currency code after an exact amount, where names need the room. */
+  hideCurrency?: boolean;
 }) {
   const id = useId();
-  const suffix = type === "percentage" ? "%" : type === "exact" ? currency : null;
+  const suffix = type === "percentage" ? "%" : type === "exact" && !hideCurrency ? currency : null;
   return (
     <span className="inline-flex items-center gap-1.5">
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
-      <input
+      <AmountInput
         id={id}
         name={name}
-        inputMode="decimal"
-        autoComplete="off"
         placeholder="0"
         value={value}
-        onChange={(event) => onChange(event.target.value)}
+        onValueChange={onChange}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${name.replace(":", "-")}-error` : undefined}
         className={cn(
           "figures h-9 rounded-md border border-border bg-surface px-2 text-right text-sm text-text-primary transition-colors pointer-coarse:h-11",
           // Percentages and shares are short, so they leave names more room on phones.
-          type === "exact" ? "w-24" : "w-16 sm:w-24",
+          type === "exact" ? "w-28" : "w-16 sm:w-24",
           "placeholder:text-text-tertiary hover:border-text-tertiary focus-visible:border-accent aria-invalid:border-error",
         )}
       />
