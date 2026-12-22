@@ -146,6 +146,34 @@
     cursor: not-allowed;
   }
 
+  /*
+    A date input used as a whole row (phone-fields.tsx): the value sits at the
+    end, and the button that opens the picker covers the row, invisible.
+  */
+  .date-row {
+    position: relative;
+    appearance: none;
+    background: transparent;
+    text-align: end;
+
+    &::-webkit-date-and-time-value {
+      text-align: end;
+    }
+
+    &::-webkit-datetime-edit {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    &::-webkit-calendar-picker-indicator {
+      position: absolute;
+      inset: 0;
+      width: auto;
+      height: auto;
+      opacity: 0;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     ::before,
@@ -155,6 +183,34 @@
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
+  }
+}
+
+/*
+  A page with its own phone header (`data-task-page`, such as adding an
+  expense) takes over from the app bar on phones. In CSS, so it's right
+  before any script runs. Next keeps recent pages in the document with an
+  inline `display: none` (on the header itself or above it), and those must
+  not count. The scroll padding keeps a focused field clear of the page's
+  sticky header and Save bar. Unlayered, so it beats the bar's own `flex` utility.
+*/
+@media (width < 48rem) {
+  :root:has([data-task-page]:not([style*="display: none"], [style*="display: none"] *)) {
+    scroll-padding-block: 4.5rem 9rem;
+
+    & [data-app-bar] {
+      display: none;
+    }
+  }
+}
+
+/*
+  The page stays put behind an open dialog on touch screens. Not with a mouse:
+  there, hiding the scrollbar would shift the page sideways.
+*/
+@media (pointer: coarse) {
+  :root:has(dialog:modal) {
+    overflow: hidden;
   }
 }
 

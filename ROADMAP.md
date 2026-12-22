@@ -25,6 +25,7 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 | 11 | Stretch features | Not started |
 | 12 | Differentiators: debt simplification and spending charts | Not started |
 | 13 | Extra ideas: Wrapped-style summary and installable app | Not started |
+| 14 | AI assistant: ask about your groups, then create by chat | Not started |
 
 ---
 
@@ -190,6 +191,7 @@ The build plan for Expense Splitter, broken into phases. It follows the challeng
 **Spec:** `guidance/accessibility.md`, `spec/technical-requirements.md` (performance targets), `README-template.md`
 
 - [ ] Responsive pass across phone, tablet and desktop, with 44px touch targets (phone width checked during the accessibility audit: no sideways scrolling, every control 44px with touch; tablet still to do)
+  - [x] Phone layout for adding and editing expenses: compact rows, native keyboard and date picker, sheets for category, payer and currency, one member list, Save fixed at the bottom, a prompt before discarding changes (checked at 320px and 390px in both themes, axe clean; to try on a real phone)
 - [ ] Accessibility audit: keyboard-only run, screen reader run, 200% zoom, reduced motion, axe or Lighthouse
   - [x] axe on every page in light and dark (avatar contrast fixed), keyboard-only run, focus after failed submits, 200% zoom, reduced motion
   - [ ] Screen reader run with NVDA (needs a person at the keyboard)
@@ -267,3 +269,42 @@ Today `suggestSettlements` pairs whoever owes most with whoever is owed most. Th
 - [ ] Check installing on Android and desktop Chrome and adding to the iOS home screen, and that Lighthouse still meets its targets
 
 **Done when:** the app installs, opens offline in the agreed scope, and says clearly when something needs a connection.
+
+## Phase 14: AI assistant
+
+**Source:** the developer's own idea; no spec file covers it. A chat that answers questions about your groups, then prepares new groups, expenses and payments for you to confirm. Start it after Phase 10, because launch items are still open.
+
+**Decided:** the AI provider is reached through the [Vercel AI Gateway](https://vercel.com/docs/ai-gateway/pricing) free tier ($5 of credit a month, a subset of models, lower rate limits, checked December 2026). Read-only chat ships first. The assistant never saves anything itself: every write is a card the user confirms. It has no tools for deleting or for changing settings.
+
+### 14a. Setup and safeguards
+
+- [ ] **Check the free tier first:** it needs a payment method on file, and some users report the monthly credit didn't renew. Confirm both on the project's own Vercel account before building on it, and don't buy credits by accident: that ends the free credit
+- [ ] **Choose the model:** compare free-tier models that support tool use (for example Gemini 2.5 Flash-Lite, GPT-5 mini and gpt-oss-120b) on a fixed set of questions about the sample groups, for right tool, right figures, speed and cost
+- [ ] **Privacy:** pick a provider that doesn't train on prompts, and check that the free tier can enforce it. Send names and figures only when a question needs them, and never emails. Say in the chat that messages go to an outside AI provider
+- [ ] **Usage caps in the database**, like `enforce_limits`: messages per user per day (starting point: 10 for guests, 30 for accounts) and a cap for the whole app, because the demo is public and one visitor could use up the month's credit. Also cap message length, history length and tool steps per message
+- [ ] The provider key stays on the server, and the model name is an environment variable. With no key set, the chat is hidden and the app works as before
+- [ ] Migration, RLS policies and pgTAP tests for the usage table; add the new variables to `.env.example` and `docs/deployment.md`
+
+### 14b. Read-only chat
+
+- [ ] **Design check-in first:** where it lives (a side panel, a sheet on phones, or its own page), its name, the suggested questions, and whether conversations are kept or cleared on reload
+- [ ] Read tools over `lib/data/` and the read models in `lib/domain/dashboard.ts`: overview totals, one group's balances, settle-up suggestions, category breakdown, and expenses found with the existing filters. Tools return amounts already formatted, and the assistant never does its own money math
+- [ ] A streaming route handler that checks the session with `requireLiveUser` and runs tools as the signed-in user, so RLS applies. Read the bundled Next.js docs first
+- [ ] Text from groups and expenses is treated as data, never as instructions
+- [ ] Clear states for thinking, stopped, over the daily cap, rate limited and unavailable; none of them affect the rest of the app
+- [ ] Accessible: keyboard use, focus handling, answers announced once rather than word by word, amounts spoken in words, 44px targets, both themes
+- [ ] Tests for the tools and the caps, plus the question set from 14a as a repeatable check
+
+**Done when:** a guest can ask who owes them, what a trip cost by category and how to settle up, every figure matches the dashboard, and the caps hold when the API is called directly.
+
+### 14c. Create with confirmation
+
+- [ ] **Design check-in first:** what the confirmation card shows, and whether it can be edited in place or opens the prefilled form
+- [ ] Move the group validation in `createGroupAction` into a shared, tested helper, so the form and the assistant follow the same rules
+- [ ] Tools that only prepare a new group, an expense or a payment. The card shows everything that will be saved, and Confirm goes through the same validation and data functions as the forms (`parseExpenseForm`, `parseSettlementForm`, `createGroup`, `createExpense`, `createSettlement`)
+- [ ] When something is missing or unclear (two people called Sam, no currency, no group), the assistant asks instead of guessing
+- [ ] Confirm saves once, even if clicked twice, and an outdated card is re-checked against current balances
+- [ ] Saved changes refresh the dashboard, are announced, and call `noteGuestChange` for guests
+- [ ] README: the design, model choice, safeguards, limits and what was learned
+
+**Done when:** "Add $60 dinner paid by me, split with everyone" gives a correct card, nothing is saved before Confirm, the saved expense matches one made with the form, and instructions hidden in an expense description can't change any data.

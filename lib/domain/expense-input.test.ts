@@ -3,6 +3,7 @@ import { getSampleGroups } from "@/lib/sample-data";
 import { categoryOptions, lastUsedCategory, PREDEFINED_CATEGORIES } from "./categories";
 import {
   editExpenseValues,
+  expenseChanged,
   expenseMembers,
   newExpenseValues,
   parseExpenseForm,
@@ -113,6 +114,28 @@ describe("defaults", () => {
     expect(prefillValues("exact", 4850, "JPY", ["a", "b"])).toEqual({ a: "2425", b: "2425" });
     expect(prefillValues("exact", null, "USD", ["a"])).toEqual({ a: "" });
     expect(prefillValues("shares", 100, "USD", ["a", "b"])).toEqual({ a: "1", b: "1" });
+  });
+});
+
+describe("expenseChanged", () => {
+  const start = form({ splitType: "shares", values: { a: "1", b: "1", d: "1" } });
+
+  it("is false for the form as it opened, whatever order people were picked in", () => {
+    expect(expenseChanged(start, form({ splitType: "shares", values: { a: "1", b: "1", d: "1" } }))).toBe(false);
+    expect(expenseChanged(start, { ...start, members: ["d", "a", "b"] })).toBe(false);
+  });
+
+  it("notices a field, a person or a value", () => {
+    expect(expenseChanged(start, { ...start, amount: "24.5" })).toBe(true);
+    expect(expenseChanged(start, { ...start, notes: "Tip included" })).toBe(true);
+    expect(expenseChanged(start, { ...start, paidBy: "b" })).toBe(true);
+    expect(expenseChanged(start, { ...start, members: ["a", "b"] })).toBe(true);
+    expect(expenseChanged(start, { ...start, members: [] })).toBe(true);
+    expect(expenseChanged(start, { ...start, values: { a: "2", b: "1", d: "1" } })).toBe(true);
+  });
+
+  it("ignores values an equal split doesn't use", () => {
+    expect(expenseChanged(form(), form({ values: { a: "10" } }))).toBe(false);
   });
 });
 

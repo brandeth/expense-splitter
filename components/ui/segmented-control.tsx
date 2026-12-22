@@ -9,6 +9,8 @@ export type SegmentedControlProps<T extends string> = {
   value: T;
   options: ReadonlyArray<{ value: T; label: string }>;
   onChange: (value: T) => void;
+  /** "solid" fills the choice with the accent, where it's a main control on a phone screen. */
+  tone?: "quiet" | "solid";
   className?: string;
 };
 
@@ -23,6 +25,7 @@ export function SegmentedControl<T extends string>({
   value,
   options,
   onChange,
+  tone = "quiet",
   className,
 }: SegmentedControlProps<T>) {
   return (
@@ -41,7 +44,9 @@ export function SegmentedControl<T extends string>({
                 "flex min-h-9 cursor-pointer items-center justify-center rounded-sm border px-2 text-center text-sm transition-colors select-none pointer-coarse:min-h-11",
                 "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus",
                 selected
-                  ? "border-border bg-surface font-semibold text-text-primary"
+                  ? tone === "solid"
+                    ? "border-transparent bg-accent-solid font-semibold text-on-accent"
+                    : "border-border bg-surface font-semibold text-text-primary"
                   : "border-transparent text-text-secondary hover:text-text-primary",
               )}
             >

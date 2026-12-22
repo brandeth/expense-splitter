@@ -7,7 +7,9 @@ import { ChoiceChip } from "@/components/ui/choice-chip";
 import { ConfirmDeleteButton } from "@/components/ui/confirm-delete-button";
 import { Dialog } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/field";
+import { GuardedLink, LeaveGuard, useUnsavedChanges } from "@/components/ui/leave-guard";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SheetSelect } from "@/components/ui/sheet-select";
 import { useToast } from "@/components/ui/toast";
 
 export function InteractiveDemos() {
@@ -143,6 +145,51 @@ export function PickerDemos() {
         ]}
         className="max-w-md"
       />
+      <SegmentedControl
+        legend="How to split (solid, on phones)"
+        name="demo-split-solid"
+        tone="solid"
+        value={splitType}
+        onChange={setSplitType}
+        options={[
+          { value: "equal", label: "Equal" },
+          { value: "exact", label: "Exact" },
+          { value: "percentage", label: "Percent" },
+          { value: "shares", label: "Shares" },
+        ]}
+        className="max-w-md"
+      />
+      <SheetSelect
+        title="Split type"
+        value={splitType}
+        onChange={(next) => setSplitType(next as typeof splitType)}
+        options={[
+          { value: "equal", label: "Equal" },
+          { value: "exact", label: "Exact" },
+          { value: "percentage", label: "Percent" },
+          { value: "shares", label: "Shares", note: "(relative)" },
+        ]}
+        className="h-11 rounded-md border border-border bg-surface px-3 text-sm font-medium"
+      >
+        Sheet select: {splitType}
+      </SheetSelect>
+      <LeaveGuard title="Discard your changes?" description="They haven't been saved.">
+        <LeaveGuardDemo />
+      </LeaveGuard>
+    </div>
+  );
+}
+
+/** Type something, then follow the link: it asks first. */
+function LeaveGuardDemo() {
+  const [text, setText] = useState("");
+  useUnsavedChanges(text !== "");
+  return (
+    <div className="flex w-full max-w-md flex-col gap-2">
+      <TextField label="Unsaved text (leave guard)" value={text} onChange={(event) => setText(event.target.value)} />
+      <GuardedLink href="/" className="text-sm font-medium text-accent">
+        Leave this page
+      </GuardedLink>
     </div>
   );
 }

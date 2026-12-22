@@ -10,6 +10,9 @@ import { formatFullDate, formatRelativeDate } from "@/lib/format/date";
 import { crossRate, formatRate, parseRate, type RatesState } from "@/lib/money/rates";
 import { convertMinor } from "@/lib/money/units";
 
+/** A rate being set by hand, so it survives the field being mounted again (a phone turned sideways). */
+export type RateDraft = { overriding: boolean; typed: string };
+
 export type ExchangeRateFieldProps = {
   /** The expense's currency. */
   from: string;
@@ -31,6 +34,10 @@ export type ExchangeRateFieldProps = {
   error?: string;
   /** Told the rate in use whenever it changes (null while there's no valid one), for previews outside the field. */
   onRateChange?: (rate: number | null) => void;
+  /** What `onDraftChange` last reported, to start from. */
+  draft?: RateDraft | null;
+  /** Told when someone changes the rate or switches between their own and the automatic one. */
+  onDraftChange?: (draft: RateDraft) => void;
 };
 
 /**
@@ -52,13 +59,18 @@ export function ExchangeRateField({
   defaultOverridden = false,
   error,
   onRateChange,
+  draft,
+  onDraftChange,
 }: ExchangeRateFieldProps) {
   const liveRate = from !== to && rates.status !== "unavailable" ? crossRate(rates.table, from, to) : null;
   // The rate used unless one is typed: the saved one when editing, otherwise the live one.
   const savedRate = defaultRate !== undefined && !defaultOverridden ? defaultRate : null;
   const autoRate = savedRate ?? liveRate;
-  const [overriding, setOverriding] = useState(defaultOverridden || (from !== to && autoRate === null));
+  const [overriding, setOverriding] = useState(
+    draft?.overriding ?? (defaultOverridden || (from !== to && autoRate === null)),
+  );
   const [typed, setTyped] = useState(() => {
+    if (draft) return draft.typed;
     const initial = defaultOverridden ? defaultRate : (autoRate ?? defaultRate);
     return initial ? formatRate(initial).replace(/,/g, "") : "";
   });
@@ -110,7 +122,10 @@ export function ExchangeRateField({
           autoComplete="off"
           required
           value={typed}
-          onChange={(event) => setTyped(event.target.value)}
+          onChange={(event) => {
+            setTyped(event.target.value);
+            onDraftChange?.({ overriding: true, typed: event.target.value });
+          }}
           hint={
             savedRate !== null
               ? `The saved rate is ${formatRate(savedRate)}.`
@@ -153,6 +168,7 @@ export function ExchangeRateField({
             onClick={() => {
               moveFocus.current = true;
               setOverriding(true);
+              onDraftChange?.({ overriding: true, typed });
             }}
           >
             <Pencil aria-hidden="true" />
@@ -166,7 +182,9 @@ export function ExchangeRateField({
             onClick={() => {
               moveFocus.current = true;
               setOverriding(false);
-              setTyped(formatRate(autoRate).replace(/,/g, ""));
+              const automatic = formatRate(autoRate).replace(/,/g, "");
+              setTyped(automatic);
+              onDraftChange?.({ overriding: false, typed: automatic });
             }}
           >
             <RotateCcw aria-hidden="true" />

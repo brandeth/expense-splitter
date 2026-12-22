@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { ExpenseForm } from "@/components/expenses/expense-form";
 import { ExpenseFormSkeleton, ExpensePageHeader } from "@/components/expenses/expense-page";
+import { LeaveGuard } from "@/components/ui/leave-guard";
 import { requireUser } from "@/lib/data/auth";
 import { getExchangeRates } from "@/lib/data/rates";
 import { getNow } from "@/lib/data/time";
@@ -32,9 +33,9 @@ async function NewExpense({ params }: { params: Promise<{ groupId: string }> }) 
   const initial = newExpenseValues(group, user.id, today);
 
   return (
-    <>
+    <LeaveGuard title="Discard this expense?" description="It hasn't been saved, so what you've entered will be lost.">
       <ExpensePageHeader group={group} title="New expense" />
-      <div className="mt-8">
+      <div className="mt-4 md:mt-8">
         <ExpenseForm
           groupId={group.id}
           groupCurrency={group.currency}
@@ -47,6 +48,6 @@ async function NewExpense({ params }: { params: Promise<{ groupId: string }> }) 
           maxDate={dayAfter(today)}
         />
       </div>
-    </>
+    </LeaveGuard>
   );
 }
