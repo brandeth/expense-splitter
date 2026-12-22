@@ -60,6 +60,11 @@ export function Dialog({
       dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();
     }
     if (!open && dialog.open) dialog.close();
+    // Next keeps a page you've left mounted but hidden. Left open there, a modal
+    // would still make the page you're on inert, so it closes with its page.
+    return () => {
+      if (dialog.open) dialog.close();
+    };
   }, [open]);
 
   return (
@@ -67,18 +72,23 @@ export function Dialog({
       ref={ref}
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
-      onClose={onClose}
+      // The event waits for the next frame, so it can arrive after the dialog has been
+      // opened again. That close is over and done with.
+      onClose={(event) => {
+        if (!event.currentTarget.open) onClose();
+      }}
       // A click on the backdrop lands on the <dialog> element itself.
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
       className={cn(
-        "border border-border p-0 text-text-primary shadow-lg",
+        // Flex, so the content scrolls inside the maximum height and the title and Close stay put.
+        "flex-col border border-border p-0 text-text-primary shadow-lg open:flex",
         variants[variant],
         className,
       )}
     >
-      <div className="flex h-full flex-col">
+      <div className="flex min-h-0 flex-1 flex-col">
         <div className={cn("flex items-start gap-4 px-5 pt-5", hideTitle && "justify-end")}>
           <div className={cn("min-w-0 flex-1", hideTitle && "sr-only")}>
             <h2 id={titleId} className="text-lg font-semibold">
@@ -94,7 +104,7 @@ export function Dialog({
             <X aria-hidden="true" />
           </IconButton>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-5">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-4 pb-5">{children}</div>
       </div>
     </dialog>
   );

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ExpenseForm } from "@/components/expenses/expense-form";
 import { ExpenseFormSkeleton, ExpensePageHeader } from "@/components/expenses/expense-page";
+import { LeaveGuard } from "@/components/ui/leave-guard";
 import { requireUser } from "@/lib/data/auth";
 import { getExchangeRates } from "@/lib/data/rates";
 import { getNow } from "@/lib/data/time";
@@ -47,9 +48,9 @@ async function EditExpense({ params }: { params: Params }) {
   const [user, now, rates] = await Promise.all([requireUser(), getNow(), getExchangeRates()]);
 
   return (
-    <>
+    <LeaveGuard title="Discard your changes?" description="They haven't been saved. The expense stays as it was.">
       <ExpensePageHeader group={group} title="Edit expense" />
-      <div className="mt-8">
+      <div className="mt-4 md:mt-8">
         <ExpenseForm
           groupId={group.id}
           groupCurrency={group.currency}
@@ -62,6 +63,6 @@ async function EditExpense({ params }: { params: Params }) {
           maxDate={dayAfter(utcToday(now))}
         />
       </div>
-    </>
+    </LeaveGuard>
   );
 }

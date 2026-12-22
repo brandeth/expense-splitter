@@ -279,6 +279,26 @@ function isRealDate(value: string): boolean {
   return !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === value;
 }
 
+/** The parts of the form that count as something typed or chosen. */
+export type ExpenseDraft = Omit<ExpenseFormValues, "exchangeRate" | "exchangeRateOverridden">;
+
+/**
+ * Whether the form differs from how it opened, so leaving it would lose
+ * something. The rate is left out: it follows the live rate by itself, so the
+ * form reports a typed one separately.
+ */
+export function expenseChanged(initial: ExpenseDraft, current: ExpenseDraft): boolean {
+  const fields = ["amount", "currency", "description", "date", "category", "notes", "paidBy", "splitType"] as const;
+  if (fields.some((field) => initial[field] !== current[field])) return true;
+  const included = new Set(current.members);
+  if (included.size !== initial.members.length || !initial.members.every((id) => included.has(id))) return true;
+  // Values don't count for an equal split, which has none.
+  return (
+    current.splitType !== "equal" &&
+    current.members.some((id) => (initial.values[id] ?? "") !== (current.values[id] ?? ""))
+  );
+}
+
 /**
  * The day after `date` (YYYY-MM-DD): the latest date an expense can have.
  * A day of slack, because the server's "today" is UTC, which can be behind
